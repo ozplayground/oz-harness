@@ -60,11 +60,11 @@ git switch -c feature/<run>
 
 산출물 task마다 워크트리를 만들고 그 경로를 브리프의 작업 위치로 준다. 재작업 task는 대상 task의 워크트리를 그대로 쓰고, 그 사이 `feature/<run>`이 바뀌었으면 내려 준다. 리뷰·비평 task는 워크트리를 만들지 않는다.
 
-**워크트리를 만들면 의존성 설치까지가 한 절차다.** 새 워크트리는 빈 환경이다. 로컬 실행 문서(`docs/dev/setup.md`)의 설치 명령을 선택 의존성까지 포함해 돌리고, 기준선 테스트를 한 번 돌려 초록인지 확인한 뒤 브리프를 던진다. 이걸 빼면 선택 의존성이 필요한 테스트가 깨지고, 그것을 코드 결함으로 오해해 task가 하나 더 생긴다.
+**워크트리를 만들면 의존성 설치까지가 한 절차다.** 새 워크트리는 빈 환경이다. 로컬 실행 문서(`docs/dev/setup.md`)의 설치 명령을 선택 의존성까지 포함해 돌린 뒤 브리프를 던진다. 기준선 테스트는 `feature/<run>`의 커밋마다 한 번이다. 그 커밋에서 머지 뒤 확인(아래 "task 완료")이 이미 돌았으면 다시 돌리지 않고, 같은 커밋에서 워크트리를 여럿 만들 때는 하나에서만 돌린다.
 
 ```bash
 git worktree add -b task/<run>/<task> .worktrees/<task> feature/<run>
-(cd .worktrees/<task> && <설치 명령 — 예: uv sync --all-extras / npm ci / pip install -e ".[dev]"> && <테스트 명령>)
+(cd .worktrees/<task> && <설치 명령 — 예: uv sync --all-extras / npm ci / pip install -e ".[dev]">)   # 이 커밋의 기준선을 아직 안 봤으면 이어서 <테스트 명령>
 
 # 내려 주기 — 이미 있는 워크트리(재작업, 오래 도는 task)에 그 사이 바뀐 feature/<run>을 넣을 때만
 git -C .worktrees/<task> merge --no-ff feature/<run> -m "sync: <무엇을> 내려받음"
@@ -75,13 +75,19 @@ git -C .worktrees/<task> merge --no-ff feature/<run> -m "sync: <무엇을> 내�
 리뷰어는 3-dot diff로 그 task의 기여만 본다. 리더는 보고서 확인(소유 경로, 증거 수준, 코드면 직접 돌린 테스트, 문서면 `docs-lint.py docs`)이 끝나면 머지한다. 판정 task(비평·리뷰)가 끝나기를 기다리지 않는다. 문서의 첫 버전이 `feature/<run>`에 있어야 뒤 task가 읽는다. 판정 뒤 재작업이 생기면 같은 task 브랜치에 이어 커밋하고 다시 머지한다.
 
 ```bash
-git diff --name-only feature/<run>...task/<run>/<task>        # 소유 경로 밖 파일이 있으면 머지하지 않는다
+git diff --name-only feature/<run>...task/<run>/<task>        # 소유 경로 밖 파일이 있으면 머지 전에 처리를 정한다(아래)
 git diff feature/<run>...task/<run>/<task>                    # 리뷰어가 보는 내용
 python3 .claude/skills/design-docs/scripts/docs-lint.py docs .worktrees/<task>/docs   # 문서가 있으면
 git merge --no-ff task/<run>/<task> -m "merge: <요약>"           # 주 작업 트리가 feature/<run>에 있는 상태에서
 ```
 
 머지 충돌은 소유 경로가 겹쳤다는 신호다. 풀지 말고 원장의 경로 검사로 돌아간다.
+
+소유 경로 밖 파일이 있으면 되돌리지 않는다. 완료 기준에 필요했던 변경이면 원장에서 그 task의 소유 경로를 넓히고(`ledger.py edit --paths`) 머지한다. 아니면 finding으로 기록하고 머지한 뒤, 그 경로를 소유한 task의 재작업으로 잇는다.
+
+**머지 뒤 확인.** 머지한 `feature/<run>`에서 빌드·타입 검사와 바뀐 모듈의 테스트를 돌린다. task를 연달아 머지할 때는 묶어서 한 번 돌린다. 각 task에서는 통과했는데 여기서 깨지면 두 task가 만나는 곳의 결함이다. 나중에 머지한 task에 재작업을 만든다.
+
+**워크트리는 쓸 일이 끝나면 바로 지운다.** 머지한 task에 붙을 판정과 재작업이 없으면(리뷰가 없는 코드 task, 2차 판정이 끝난 문서 task) `git worktree remove .worktrees/<task>`. 브랜치는 run 끝의 정리까지 둔다. 판정을 기다리는 워크트리는 빌드 산출물과 의존성 폴더(`target/`, `node_modules/`, `.venv/`처럼 다시 만들 수 있는 것)를 지워 둔다.
 
 ### run 끝 — 통합
 

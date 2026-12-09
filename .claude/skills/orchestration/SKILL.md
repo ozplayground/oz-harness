@@ -61,11 +61,14 @@ python3 $L add <run> T1-C1 --agent critic --title "T1 비평" --paths "_tasks/<r
 python3 $L add <run> T1-R1 --agent doc-reviewer --title "T1 리뷰" --paths "_tasks/<run>/reviews/T1-r1.md" --accept "verdict" --target T1
 python3 $L add <run> T1-W1 --agent contract-designer --title "T1 재작업" --paths "docs/api/orders.md" --accept "T1 기준 + 1차 지적 해소" --target T1 --fixes T1-F1 --depends T1-R1,T1-C1
 python3 $L add <run> T1-R2 --agent doc-reviewer --title "T1 리뷰 2차" --paths "_tasks/<run>/reviews/T1-r2.md" --accept "1차 지적 해소 확인" --target T1 --depends T1-W1   # 세 번째는 거부된다
-python3 $L validate <run>     # 의존 사이클, 동시 실행 가능 task 간 경로 겹침, target·fixes 정합
-python3 $L approve <run>      # 승인 뒤에만. 승인 전에는 researcher·architect·critic·doc-reviewer task만 ready가 된다
+python3 $L validate <run>     # 의존 사이클, 닫히지 않은 task 가운데 동시에 돌 수 있는 것끼리의 경로 겹침, 취소된 task에 걸린 의존, target·fixes 정합
+python3 $L edit <run> T1 --paths "..." --because "..."   # 등록한 task의 제목·경로·완료 기준·의존·에이전트를 고친다
+python3 $L cancel <run> T1 --because "..."                # 하지 않기로 한 task를 닫는다
+python3 $L approve <run>      # 승인 뒤에만. 승인 전에는 researcher·architect·security·spec-writer·critic·doc-reviewer task만 ready가 된다
 python3 $L ready <run>        # 지금 던질 수 있는 task
 python3 $L brief <run> T1     # 브리프에 옮길 필드와 의존 task의 경로
-python3 $L set <run> T1 running|done|failed|ready --because "..."   # 문서 task의 done은 docs/ 경계 검사를 자동으로 돈다
+python3 $L set <run> T1 running|done|failed|ready|pending --because "..."   # 문서 task의 done은 docs/ 경계 검사를 자동으로 돈다
+python3 $L set <run> T1 running --agent-id <id> --because "..."     # 던진 서브에이전트의 id를 같이 적는다
 python3 $L finding <run> T1 add T1-F1 major "내용"    # 산출물을 만든 task에 기록한다
 python3 $L finding <run> T1 resolve|waive T1-F1 --note "..."
 python3 $L show <run> [--paths]
@@ -73,7 +76,9 @@ python3 .claude/skills/design-docs/scripts/docs-lint.py docs            # docs/ 
 python3 .claude/skills/design-docs/scripts/docs-lint.py code <경로>      # 참조만 있는 코드 주석 검사. 코드 task 확인 때
 ```
 
-`--because`가 판단의 근거다. `<run>`은 요청을 나타내는 짧은 kebab-case slug다. `add` 전에 `show`로 번호가 비어 있는지 본다. 원장은 대상마다 판정 task(에이전트별)를 두 개까지만 받고, `--fixes`에는 blocker·critical·major finding만 받고, `failed`는 `done`으로 닫을 수 있다(중단 종료).
+`--because`가 판단의 근거다. `<run>`은 요청을 나타내는 짧은 kebab-case slug다. `add` 전에 `show`로 번호가 비어 있는지 본다. 원장은 대상마다 판정 task(에이전트별)를 두 개까지만 받고, `--fixes`에는 blocker·critical·major finding만 받고, `failed`는 `done`으로 닫을 수 있다(만든 것을 그대로 받는 중단 종료). 계획이 바뀌면 `tasks.json`을 직접 고치거나 새 번호로 다시 등록하지 않고 `edit`으로 고치고, 하지 않기로 한 task는 `cancel`로 닫는다.
+
+하네스의 지침이나 스크립트대로 해서 실패한 것, 규칙이 없어 그 자리에서 정한 것, 우회한 것은 notes에 종류 `하네스`로 적는다.
 
 ## 흐름
 
@@ -119,15 +124,17 @@ run 보고서 템플릿으로 §요구를 만든다.
   ready가 비고 미완료가 남아 있으면 → failed마다 원인(빈 결정, 틀린 문서, 환경 부재)을 찾아 그것을 고치는 task를 추가하고 다시 순환
   ready 중 최대 5개를 던진다. 동시에 도는 서브에이전트는 5개를 넘기지 않는다. 하나가 끝나면 그 자리에 다음 ready를 던진다. task의 agent가 subagent_type이다 (브리프는 references/dispatch.md, 내용은 ledger.py brief). brief가 model, effort를 내면 Agent의 model, effort로 넘긴다
   산출물 task는 워크트리와 브랜치 task/<run>/<task>를 만들고 의존성을 설치해 준다. 재작업은 대상 task의 워크트리를 그대로 (git-workflow)
-  각 task를 running으로 (--because)
+  각 task를 running으로 (--because, 던진 서브에이전트의 id를 --agent-id로)
   결과 알림을 기다린다 (폴링하지 않는다)
 ```
 
 생성이 거부되면 `ready`로 되돌리고 다음 순환에서 다시 던진다.
 
-**10분 점검.** run을 시작하면(재개·압축 뒤에도) `Monitor`로 `while true; do python3 .claude/skills/orchestration/scripts/agent-check.py <run>; sleep 600; done`을 건다(`timeout_ms` 최대, 만료 알림이 오면 다시 건다). 이벤트마다 처리한다. "보고함"은 확인·머지한 뒤 `TaskStop`으로 그 에이전트를 끝낸다. "멈춤?"은 기록을 열어 원인을 보고, 죽었으면 재개한다. "에이전트 없음"은 다시 던진다. "투입 대기"는 자리만큼 던진다. 대화 중이어도 점검 이벤트는 처리한다.
+**run 공통 브리프.** 이 run의 모든 task에 해당하는 환경 사실(설치·테스트 명령, 도구 경로, 포트, 떠 있는 컨테이너 세트, 금지 명령)은 `_tasks/<run>/common-brief.md`에 한 번 쓰고 브리프의 CONTEXT에서 경로로 준다. 같은 줄을 두 번째 브리프에 덧붙이게 되면 그 줄을 이 파일로 옮긴다.
 
-**스킬이 실제로 들어갔는지 첫 task에서 확인한다.** run에서 에이전트 종류마다 첫 호출이 끝나면 그 에이전트의 기록(`~/.claude/projects/<slug>/<session>/subagents/agent-<id>.jsonl`)을 열어 정의 파일의 `skills`에 적힌 스킬이 로드됐는지 본다(investigator에게 맡겨도 된다). 플러그인 스킬(`ponytail:ponytail` 등)이 설치되지 않아 빠졌으면 사용자에게 알리고, 설치하거나 정의에서 빼기 전까지 그 스킬이 없다는 전제로 결과를 읽는다. 에이전트가 스킬을 따랐다고 보고하는 것은 확인이 아니다.
+**10분 점검.** run을 시작하면(재개·압축 뒤에도) `Monitor`로 `while true; do python3 .claude/skills/orchestration/scripts/agent-check.py <run>; sleep 600; done`을 건다(`timeout_ms` 최대, 만료 알림이 오면 다시 건다). 이벤트마다 처리한다. "보고함"은 확인·머지한 뒤 `TaskStop`으로 그 에이전트를 끝낸다. "멈춤?"은 기록을 열어 원인을 보고, 죽었으면 재개한다. "에이전트 없음"은 다시 던진다. "투입 대기"는 자리만큼 던진다. "컨텍스트 큼"은 그 인스턴스가 하던 일은 끝내게 두고, 다음 일(재작업, 2차 판정, 새 task)은 새 인스턴스에 브리프로 던진다(앞 보고서와 리뷰 파일의 경로를 준다). 대화 중이어도 점검 이벤트는 처리한다.
+
+**스킬이 실제로 들어갔는지 첫 task에서 확인한다.** run에서 에이전트 종류마다 첫 호출이 끝나면 `python3 .claude/skills/harness-improvement/scripts/harness-audit.py run <run>`을 돌려 "정의의 스킬이 로드되지 않은 호출"을 본다. 플러그인 스킬(`ponytail:ponytail` 등)이 설치되지 않아 빠졌으면 사용자에게 알리고, 설치하거나 정의에서 빼기 전까지 그 스킬이 없다는 전제로 결과를 읽는다. 에이전트가 스킬을 따랐다고 보고하는 것은 확인이 아니다.
 
 ### 5. 완료 판정과 잇기
 
@@ -146,7 +153,7 @@ run 보고서 템플릿으로 §요구를 만든다.
 | 문서 산출물 (첫 버전) | `critic` 비평 task + `doc-reviewer` 리뷰 task (1차). 둘 다 `--target`, 같이 던진다. 보안·규제 대상 문서(아키텍처, 계약, 데이터 모델)면 `security` 검토 task도 |
 | 코드 산출물 | 기본은 없음. 테스트 통과가 판정이다. 사용자가 코드 리뷰를 요구했으면 `code-reviewer` task, 인증·시크릿·외부 호출·개인정보를 다루는 코드면 `security` 검토 task |
 | 1차 판정 전부 완료 (blocker·critical·major 있음) | 대상 task와 같은 에이전트의 재작업 task 하나. `--target`, `--fixes`에 모든 판정의 blocker·critical·major를 한꺼번에. minor·trivial은 넣지 않는다(원장이 거부한다) |
-| 재작업 완료 | 1차 판정 인스턴스들을 `SendMessage`로 재개해 2차 판정 task를 만든다. 2차는 1차 지적의 해소 여부와 고치다 깨진 것만 본다. 새 지적을 추가하지 않는다 |
+| 재작업 보고 | 2차 판정 task를 먼저 등록하고(`--target`, `--depends <재작업>`) 재작업을 `done`으로 옮긴다. 2차 판정이 등록돼 있으면 원장이 지적이 열린 채로 재작업을 닫아 준다. 그 다음 1차 판정 인스턴스들을 `SendMessage`로 재개해 2차를 맡긴다. 2차는 1차 지적의 해소 여부와 고치다 깨진 것만 본다. 새 지적을 추가하지 않는다. 해소가 확인된 지적은 리더가 `finding resolve` |
 | 2차 판정 완료 (남은 지적 있음) | 3차 판정을 만들지 않는다(원장이 거부한다). 리더가 남은 지적을 같은 에이전트에게 `SendMessage`로 되돌려 보내고, 고쳐진 것을 리뷰 파일과 산출물을 대조해 직접 확인한 뒤 `finding resolve`. 닫힐 때까지 반복한다 |
 | 문서 재작업 완료 (구현 task가 이미 그 문서를 읽고 있음) | 바뀐 절을 구현 task에 `SendMessage`로 알린다 |
 | 문서 정합 task 완료 (8단계) | `critic` 비평 + `doc-reviewer` 리뷰 한 번씩. 문서끼리, 문서와 코드·계약이 맞는지. 지적은 정합 에이전트가 고치고 리더가 확인한다. 2차는 없다 |
@@ -181,7 +188,9 @@ run 보고서 템플릿으로 §요구를 만든다.
 
 모든 구현 task가 `done`이면 **문서 정합 task**를 만든다. 구현 보고서들의 "명세에 없어 내가 정한 것" 중 레벨 2를 모아 해당 문서(FSD, 계약, 데이터 모델)에 한 번에 옮기고, 판정에서 나온 trivial(형식 지적)도 여기서 몰아 고친다. 문서마다 그 문서를 쓴 에이전트가 맡되 task는 하나로 묶어도 된다. 정합 task가 끝나면 `critic` 비평과 `doc-reviewer` 리뷰를 한 번씩 붙인다. 개발이 끝난 뒤 문서가 많이 바뀌어 있을 수 있으므로 여기서 문서끼리, 문서와 코드·계약이 맞는지를 본다. 지적은 정합 에이전트가 고치고 리더가 대조해 닫는다. 2차 판정은 없다. 리더는 `docs-lint.py docs`를 돌려 경계를 확인한다. 레벨 1이 섞여 있으면 결정 기록으로 올린다(범위 이탈이었음을 적는다). 레벨 3은 보고서에 남긴다.
 
-그 다음 run 보고서를 완성하고 사용자에게 보고한다. 요구 대비 결과, 가정, 요청 밖 발견, 기각한 지적, 미검증. 전부 내용으로 쓰고 task·지적·비판 번호는 쓰지 않는다. `git-workflow`대로 run 보고서를 커밋하고 전체 테스트와 `docs-lint.py docs`를 돌린 뒤 `feature/<run>`을 푸시하고 `develop`으로 PR을 만들어 머지하고 워크트리와 브랜치를 정리한다. 배포와 외부 전송은 하지 않고 명령을 보고서에 적어 둔다.
+그 다음 run 보고서를 완성하고 사용자에게 보고한다(아래 "하네스 감사"는 그 뒤다). 요구 대비 결과, 가정, 요청 밖 발견, 기각한 지적, 미검증. 전부 내용으로 쓰고 task·지적·비판 번호는 쓰지 않는다. `git-workflow`대로 run 보고서를 커밋하고 전체 테스트와 `docs-lint.py docs`를 돌린 뒤 `feature/<run>`을 푸시하고 `develop`으로 PR을 만들어 머지하고 워크트리와 브랜치를 정리한다. 배포와 외부 전송은 하지 않고 명령을 보고서에 적어 둔다.
+
+**하네스 감사.** run을 통합한 뒤 `python3 .claude/skills/harness-improvement/scripts/harness-audit.py run <run>`을 돌린다. 임계값을 넘은 신호가 있거나 notes에 종류 `하네스` 줄이 있으면 `harness-improver`를 분석 호출로 부른다(`dispatch.md`의 브리프. 원장 task가 아니다). 둘 다 없으면 부르지 않는다. 변경안이 오면 유인은 항목마다 무엇을 왜 어떻게 바꾸는지를 사용자에게 내용으로 보이고, 사용자가 고른 항목 번호를 같은 인스턴스에 `SendMessage`로 넘겨 적용시킨다. 무인은 `unattended`의 대체 규칙을 쓴다. 적용이 끝나면 리더가 커밋과 `harness-audit.py lint`를 확인한다. 단계가 끝났을 때(계획 승인 직후, 구현 task가 전부 닫힌 직후) notes의 `하네스` 줄이 세 개 이상이면 그때도 분석 호출을 부르되, 적용은 `running`인 task가 없을 때 한다.
 
 ## 리더의 판단과 근거
 
@@ -201,22 +210,23 @@ run 보고서 템플릿으로 §요구를 만든다.
 
 **무인 모드.** "사용자에게 올리나" 지점마다 `unattended`의 대체 규칙을 쓴다. 결정이 비어 있으면 조사로 근거를 만들고 아키텍트가 추천하고 critic이 비평한 뒤 리더가 확정한다. 요구가 모호하면 비슷한 제품을 조사해 요구를 정의한다. 끝나면 무엇을 왜 정했는지 run 보고서로 전달한다.
 
-리더가 하지 않는 것: 산출물 만들기, 구조·스택·규약 결정, 보고문만으로 완료 판정, 스킬 지정, 이미지 빌드, 컨테이너 올리기·내리기. 컨테이너를 쓰는 task를 던질 때는 떠 있는 세트를 이어 쓸 task가 있는지 브리프에 적는다(규칙은 `task-execution`의 "빌드와 컨테이너 실행").
+리더가 하지 않는 것: 산출물 만들기, 구조·스택·규약 결정, 보고문만으로 완료 판정, 스킬 지정, 이미지 빌드, 컨테이너 올리기·내리기, run 도중 하네스 파일(`.claude/`) 고치기. 컨테이너를 쓰는 task를 던질 때는 떠 있는 세트를 이어 쓸 task가 있는지 브리프에 적는다(규칙은 `task-execution`의 "빌드와 컨테이너 실행").
 
 ## 에러 핸들링
 
 | 상황 | 처리 |
 |---|---|
-| 에이전트 실패·중단 | 산출물은 되돌리지 않는다. `failed`로 두고 1회 재투입. 재실패면 원인을 본다. 브리프가 틀렸으면 고쳐서, 입력 문서가 비었으면 그 문서에 재작업 task를, 환경 문제면 환경을 만드는 task를 먼저. 더 진행하지 않기로 했으면 `failed → done`으로 닫고 notes에 사유를 적는다 |
+| 에이전트 실패·중단 | 산출물은 되돌리지 않는다. `failed`로 두고 1회 재투입. 재실패면 원인을 본다. 브리프가 틀렸으면 고쳐서, 입력 문서가 비었으면 그 문서에 재작업 task를, 환경 문제면 환경을 만드는 task를 먼저. 더 진행하지 않기로 했으면 `cancel`로 닫고 notes에 사유를 적는다 |
 | 문서 task의 `set done`이 docs 경계 위반으로 거부됨 | 판정 task를 만들지 않는다. 출력을 만든 에이전트에게 `SendMessage`로 넘겨 지우게 하고 다시 `set done` |
 | 워크트리에서 선택 의존성 없는 테스트가 깨짐 | 코드 결함이 아니다. `git-workflow`의 task 투입 절차대로 의존성을 전부 설치하고 기준선 테스트를 먼저 돌린다 |
-| 소유 경로 밖 변경 | finding으로 기록하고 되돌리지 않는다. 완료 기준에 필요했던 것이면 소유 경로를 넓혀 원장에 적고, 아니면 그 경로를 소유한 task의 재작업으로 |
+| 소유 경로 밖 변경 | finding으로 기록하고 되돌리지 않는다. 완료 기준에 필요했던 것이면 `edit --paths`로 소유 경로를 넓히고 머지한다. 아니면 머지하고 그 경로를 소유한 task의 재작업으로 |
+| 서브에이전트가 권한 검사에 막혀 못 한 일을 보고 | 리더가 같은 명령을 대신 돌리지 않는다. 그 일 없이 완료 기준을 채울 다른 길(다른 명령, 범위를 좁힌 명령)이 있으면 그 길을 브리프로 준다. 없으면 유인은 명령과 이유를 사용자에게 보이고, 무인은 질문 큐. notes에 종류 `하네스`로 적는다 |
 | 리뷰 `inconclusive` | 리더가 확인 가능하면 하고, 환경이 없으면 환경을 만드는 task를 추가한다. 그것도 안 되면 미검증으로 run 보고서에 |
 | verifier가 결함을 보고 | 결함이 있는 경로를 소유한 task에 재작업 task. finding은 그 task에 기록 |
 | 실행 중 구조 질문 | 아키텍트에게 `SendMessage` 상담. 결정 기록 추가가 필요하면 아키텍트 추천 → critic 비평 → 확정 |
 | 생성 거부·과부하 | `ready`로 되돌리고 다음 순환 |
 | 사용량 한도로 다중 동시 실패 | 아래 "중단과 재개" |
-| 실행 중 사용자가 요구를 바꿈 | 영향받는 task를 `pending`으로 되돌리고 재계획·재승인 |
+| 실행 중 사용자가 요구를 바꿈 | 영향받는 task를 `set <id> pending`으로 되돌리고 `edit`·`cancel`·`add`로 계획을 고친 뒤 재승인 |
 | 컨텍스트 압축 | 원장과 notes를 다시 읽고 4단계부터 재개 |
 
 ## 중단과 재개

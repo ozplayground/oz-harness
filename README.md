@@ -1,11 +1,11 @@
 # oz-harness
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.5.1-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](CHANGELOG.md)
 
 Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자의 요청을 분석·계획하고, task로 나눠 서브에이전트에 분배하고, 산출물로 완료를 판정하는 하네스**다.
 
-이 저장소에는 애플리케이션이 없다. 담고 있는 것은 하네스 구성 자체다 — 에이전트 정의 **15종**, 스킬 **26종**, 문서 템플릿 **31종**, 원장 스크립트(`ledger.py`)와 경계 검사 스크립트(`docs-lint.py`), 설치 스크립트(`install.sh`), 대상 프로젝트용 규약(`CLAUDE.template.md`), 그리고 변경 이력(`CHANGELOG.md`). 전부 마크다운과 파이썬 표준 라이브러리로 되어 있다. 코드 task에는 ponytail·frontend-design 플러그인을, 라이브러리 문서 확인에는 context7 MCP 서버를 쓴다. 플러그인 설정은 `.claude/settings.json`에, MCP 서버는 `.mcp.json`에 있고 설치 스크립트가 대상 프로젝트에 합친다.
+이 저장소에는 애플리케이션이 없다. 담고 있는 것은 하네스 구성 자체다 — 에이전트 정의 **16종**, 스킬 **27종**, 문서 템플릿 **31종**, 원장 스크립트(`ledger.py`)와 경계 검사 스크립트(`docs-lint.py`), 실행 기록 감사 스크립트(`harness-audit.py`), 설치 스크립트(`install.sh`), 대상 프로젝트용 규약(`CLAUDE.template.md`), 그리고 변경 이력(`CHANGELOG.md`). 전부 마크다운과 파이썬 표준 라이브러리로 되어 있다. 코드 task에는 ponytail·frontend-design 플러그인을, 라이브러리 문서 확인에는 context7 MCP 서버를 쓴다. 플러그인 설정은 `.claude/settings.json`에, MCP 서버는 `.mcp.json`에 있고 설치 스크립트가 대상 프로젝트에 합친다.
 
 - 원격: `https://github.com/ozplayground/oz-harness`, 기본 브랜치 `main`
 - 문서 언어: 한국어
@@ -64,7 +64,7 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 
 ---
 
-## 에이전트 15종
+## 에이전트 16종
 
 `.claude/agents/<이름>.md`. task 종류 하나에 에이전트 하나다. 원장의 `agent` 필드가 곧 리더가 부를 서브에이전트이고, 각 에이전트는 자기 방법론 스킬을 `skills:`로 갖고 시작한다. 브리프는 스킬을 지정하지 않는다.
 
@@ -97,13 +97,21 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 | `investigator` | 질문 하나에 `파일:줄` 근거를 붙여 200줄 이내로 답한다. 읽기 전용이고 누구나 부르며 위임의 종착점 | 없음 | 없음 |
 | `impact-analyst` | 바뀐 파일에서 의존·호출·계약·설정 키·데이터 형식을 따라가 다시 돌릴 테스트 범위(부분/전체)를 정한다. 읽기 전용이고 리더가 부르는 보조라 원장에 task로 올리지 않는다 | `impact-analysis`, `completion-evidence` | 범위 파일 `_tasks/<run>/impact/` |
 
+### 하네스 개선자
+
+원장의 task가 아니라 run이 끝난 뒤나 사용자가 요구할 때 리더가 부른다. 프로젝트 산출물은 고치지 않는다.
+
+| 이름 | 하는 일 | 스킬 | 쓰는 곳 |
+|---|---|---|---|
+| `harness-improver` | 실행 기록(원장, 리더 메모, 서브에이전트 기록)에서 하네스의 버그와 비효율을 찾아 변경안을 내고, 필요한 MCP 서버·플러그인을 조사하고, 승인된 항목을 변경 하나에 커밋 하나로 적용한다 | `harness-improvement`, `completion-evidence` | 개선안 `_tasks/_harness/proposals/`, 변경 기록 `.claude/HARNESS-CHANGES.md`, 하네스 파일 |
+
 ### 모델과 effort
 
 에이전트마다 정의의 `model`과 `effort`에 기본값이 있다. 리더가 어떤 모델로 돌든 바뀌지 않는다. 세션과 다른 모델로 도는 서브에이전트는 정의에 `effort`가 없으면 그 모델의 기본 단계로 돌기 때문에 둘을 같이 적는다.
 
 | 모델 · effort | 에이전트 | 일의 성격 |
 |---|---|---|
-| `opus` · high | `architect`, `critic`, `code-reviewer`, `security` | 되돌리기 어려운 구조 결정과, 만든 쪽이 놓친 결함·모순·취약점을 찾는 판정. 틀리면 뒤 task가 전부 다시 돌고, 모델과 effort에 따라 찾는 양이 크게 달라진다 |
+| `opus` · high | `architect`, `critic`, `code-reviewer`, `security`, `harness-improver` | 되돌리기 어려운 구조 결정과, 만든 쪽이 놓친 결함·모순·취약점을 찾는 판정. 틀리면 뒤 task가 전부 다시 돌고, 모델과 effort에 따라 찾는 양이 크게 달라진다 |
 | `opus` · medium | `researcher`, `spec-writer`, `contract-designer` | 근거를 가려 결론을 내는 조사, 요구를 정의하는 명세, 구현 전부가 대조하는 계약 |
 | `sonnet` · high | `backend-developer`, `frontend-developer`, `devops`, `verifier`, `ux-designer`, `doc-reviewer`, `impact-analyst` | 입력 문서가 정해 준 범위 안에서 만들고, 돌리고, 대조한다. 호출이 가장 많다 |
 | `sonnet` · medium | `investigator` | 코드와 문서를 읽고 근거를 붙여 답한다 |
@@ -129,7 +137,7 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 
 ---
 
-## 스킬 26종
+## 스킬 27종
 
 `.claude/skills/<이름>/SKILL.md`. 스킬은 에이전트 정의의 `skills:`로 시작 시 로드된다. 리더는 자기 스킬을 요청을 보고 고른다.
 
@@ -167,6 +175,7 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 | `ci-cd` | devops | 요구할 때만 만들고, 로컬에서 검증 가능한 만큼만 완료로 친다 |
 | `debugging` | backend-developer, frontend-developer | 원인을 알기 전에 고치지 않는다 — 재현 → 원인 → 최소 수정 → 증명 |
 | `impact-analysis` | impact-analyst | 바뀐 것 → 번지는 범위 → 영향 지도로 테스트 단계 선택 → 전체 조건 판정 → 범위 파일 |
+| `harness-improvement` | harness-improver | 실행 기록에서 신호를 뽑고 → 원본을 읽어 원인을 가르고 → 규칙으로 만들 것과 형태를 고르고 → 필요한 도구(MCP·플러그인)를 조사하고 → 변경안 → 승인 → 변경 하나에 커밋 하나 → 다음 run에서 효과 확인. `scripts/harness-audit.py`, `scripts/harness-manifest.py` |
 | `design-system` | ux-designer | 디자인 시스템 생성·점검, 시각 일관성 |
 | `frontend-design-direction` | ux-designer, frontend-developer | 제품에 맞는 화면 디자인 방향 |
 | `frontend-a11y` | ux-designer, frontend-developer | 시맨틱 HTML, ARIA, 폼 레이블, 키보드·포커스, 스크린 리더 |
@@ -195,7 +204,8 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 | 뿌리 | 무엇 | 수명 |
 |---|---|---|
 | `docs/` | 사용자가 받는 산출물과 결정 기록 (PRD·FSD·조사·구조·ADR·계약·설계·QA·운영·run 보고서) | 프로젝트와 같이 |
-| `_tasks/<run>/` | 이 run의 진행 기록 (`tasks.json` 원장, `notes.md`, `reports/`, `reviews/`, `critique/`) | run |
+| `_tasks/<run>/` | 이 run의 진행 기록 (`tasks.json` 원장, `notes.md`, `common-brief.md`, `reports/`, `reviews/`, `critique/`) | run |
+| `_tasks/_harness/` | 하네스 실행 기록 (`agent-runs.jsonl` 서브에이전트 실행 요약, `audits/` 감사 보고, `proposals/` 개선안) | 프로젝트와 같이 (git에는 넣지 않는다) |
 
 run 종료 시 리더가 `_tasks/`의 가정·기각한 지적·미검증을 `docs/`로 승격한다. 번호 없이 내용으로 옮긴다.
 
@@ -210,21 +220,25 @@ ledger.py init     <run> --request "요청 한 줄"
 ledger.py add      <run> <id> --agent <에이전트> --title T --paths a/**,b.md
                    [--depends T1,T2] [--accept "기준"] [--because "근거"]
                    [--target T1] [--fixes T1-F1,T1-F2]
-ledger.py validate <run>   # 스키마·의존 사이클·동시 실행 가능 task 간 경로 겹침·target 정합
-ledger.py ready    <run>   # 지금 던질 수 있는 task. 승인 전에는 researcher·architect·critic·doc-reviewer만
+ledger.py edit     <run> <id> [--title T] [--paths ...] [--accept ...] [--depends ...] [--agent A] --because "이유"
+ledger.py cancel   <run> <id> --because "이유"   # 하지 않기로 한 task를 닫는다
+ledger.py validate <run>   # 스키마·의존 사이클·닫히지 않은 task 간 경로 겹침·취소된 task에 걸린 의존·target 정합
+ledger.py ready    <run>   # 지금 던질 수 있는 task. 승인 전에는 researcher·architect·security·spec-writer·critic·doc-reviewer만
 ledger.py brief    <run> <id>   # 브리프에 옮길 필드와 의존 task의 경로
-ledger.py set      <run> <id> <status> [--note "..."] [--because "근거"] [--skip-docs-check]
+ledger.py set      <run> <id> <status> [--note "..."] [--because "근거"] [--agent-id <id>] [--skip-docs-check]
 ledger.py finding  <run> <id> add|resolve|waive <fid> [severity] ["내용"]   # id = 산출물을 만든 task
 ledger.py approve  <run>   # planning → approved (사용자 승인 후)
 ledger.py show     <run> [--paths]
 ```
 
-리뷰·비평·재작업은 상태가 아니라 task다. 리더가 `add`로 만들고 `--target`으로 대상을 가리킨다. 재작업은 `--fixes`에 고칠 finding을 적고, 전부 resolved 또는 waived여야 done이 된다. 상태는 다섯이다.
+리뷰·비평·재작업은 상태가 아니라 task다. 리더가 `add`로 만들고 `--target`으로 대상을 가리킨다. 재작업은 `--fixes`에 고칠 finding을 적고, 전부 resolved 또는 waived여야 done이 된다. 같은 대상의 2차 판정 task가 등록돼 있으면 열린 채로 닫을 수 있고, 해소 확인은 그 판정이 한다. 상태는 여섯이다.
 
 ```
 pending → ready → running → done
                   running → failed → ready   (재투입)
                   running → failed → done    (중단 종료)
+ready · running · failed → pending           (다시 계획)
+pending · ready · running · failed → cancelled   (cancel 명령. 하지 않기로 한 task)
 ```
 
 스크립트가 기계적으로 막는 것:
@@ -237,7 +251,8 @@ pending → ready → running → done
 - 대상 task와 다른 에이전트의 재작업, 대상에 없는 finding
 - 소유 경로가 없거나 완료 기준이 없는 task (`validate`, `approve`)
 - 의존 사이클, 그리고 **동시에 돌 수 있는 두 task의 소유 경로 겹침**
-- 승인 전(`planning`) 상태에서 조사·구조·비평·문서 리뷰 외 task가 `ready`가 되는 것
+- 승인 전(`planning`) 상태에서 조사·구조·보안 요건·명세·비평·문서 리뷰 외 task가 `ready`가 되는 것
+- 닫힌 task나 실행 중인 task의 완료 기준·의존을 `edit`으로 바꾸는 것, 다른 task가 의존하는 task의 `cancel`
 
 원장 파일의 위치는 현재 작업 디렉터리 기준 `_tasks/`이고, 환경 변수 `ORCHESTRATION_ROOT`로 바꿀 수 있다.
 
@@ -254,15 +269,47 @@ docs-lint.py code [경로…]   # 문서 참조만 있고 설명이 없는 코�
 
 ---
 
+## 하네스 자가개선
+
+설치된 하네스는 그 프로젝트에서 돈 기록으로 고쳐진다. 고치는 대상은 그 프로젝트의 `.claude/`(에이전트 정의, 스킬, 스크립트), `CLAUDE.md`의 하네스 절, 플러그인·MCP 설정이다. 프로젝트 코드와 `docs/`는 대상이 아니다. 방법은 `harness-improvement` 스킬에 있고 `harness-improver`가 수행한다.
+
+| 단계 | 누가 | 무엇 |
+|---|---|---|
+| 기록 | hook | 서브에이전트가 끝날 때마다 `SubagentStop` hook이 그 기록을 요약해 `_tasks/_harness/agent-runs.jsonl`에 한 줄 남긴다. 토큰, 컨텍스트 크기, 도구 오류, 권한 거부, 반복 명령, 로드된 스킬 |
+| 감사 | 리더 | run을 통합한 뒤 `harness-audit.py run <run>`. 원장·리더 메모·실행 요약에서 신호를 뽑아 `_tasks/_harness/audits/<run>.md`에 쓴다. 신호가 없으면 여기서 끝난다 |
+| 분석 | `harness-improver` | 신호가 가리키는 원본을 읽고 원인을 버그·모순·공백·비효율·미준수·도구 부족으로 가른다. 변경 하나가 항목 하나인 개선안을 낸다 |
+| 도구 조사 | `harness-improver` | 지침으로 풀리지 않고 도구가 있어야 풀리는 문제면 MCP 서버와 플러그인 후보를 찾아 평가하고(유지 주체, 권한, 컨텍스트 비용, 시크릿), 적용안을 개선안에 넣는다. 적용은 `.claude/settings.json`, `.mcp.json`, 에이전트 정의의 `tools`·`skills` |
+| 승인 | 사용자 | 항목별로 고른다. 무인이면 재현된 버그와 깨진 참조만 적용하고 나머지는 질문 큐 |
+| 적용 | `harness-improver` | 변경 하나에 커밋 하나. `.claude/HARNESS-CHANGES.md`에 근거, 잴 지표, 범위를 적는다 |
+| 효과 확인 | 다음 감사 | 지표가 기대한 쪽으로 움직였으면 유지, 두 번 그대로면 되돌림, 나빠졌으면 되돌림. 되돌린 변경도 기록에 남는다 |
+
+- 감사의 숫자는 볼 곳을 가리킬 뿐이다. 근거는 원본 기록(원장 로그, 보고서, 에이전트 기록)의 위치로 댄다.
+- 버그와 모순은 한 번 나와도 고친다. 그 밖은 서로 다른 task에서 두 번 이상 나왔을 때만 규칙으로 만들고, 한 번 본 것은 "관찰만"에 둔다.
+- 항목 단위로 고친다. 파일을 통째로 다시 쓰지 않고, 강조어를 붙여 고치지 않는다. 기계가 판정할 수 있는 규칙은 스크립트 검사로 옮긴다. 근거가 사라진 규칙은 지운다.
+- 완료를 판정하는 장치(완료 증거 기준, 심각도 표와 판정 횟수, 원장과 문서 검사, 판정 에이전트의 도구 제한과 독립, 권한 설정)를 느슨하게 하는 변경은 사용자가 그 항목을 짚어 승인해야 하고, 무인에서는 적용하지 않는다.
+- 고칠 것이 없으면 "고칠 것 없음"으로 끝난다.
+
+```
+harness-audit.py record                # SubagentStop hook이 부른다
+harness-audit.py run <run> [--scan]    # 감사 보고. --scan은 hook 요약이 없는 run을 세션 기록에서 직접 읽는다
+harness-audit.py lint                  # 에이전트·스킬 정의 검사(머리, 없는 스킬·파일 참조, 스크립트 문법, 크기)
+harness-audit.py trend                 # 지난 감사들의 지표를 run별로 나란히
+harness-manifest.py status             # 이 프로젝트에서 고치거나 더한 하네스 파일
+```
+
+프로젝트에서 고친 것 가운데 스택·도메인과 무관한 항목은 변경 기록에 `원본 후보`로 표시된다. 이 저장소로 옮길 때는 프로젝트의 낱말과 예를 빼고 옮긴다.
+
+---
+
 ## 다른 저장소에서 쓰기
 
-이 저장소에서 `./install.sh <대상 저장소 경로>`를 돌린다. 이 저장소의 세션에 "여기에 설치해줘"라고 하면 리더가 대신 돌리고 결과를 확인한다. 스크립트가 하는 일은 다음과 같고, 다시 돌리면 갱신이다.
+이 저장소에서 `./install.sh <대상 저장소 경로> [--overwrite]`를 돌린다. 이 저장소의 세션에 "여기에 설치해줘"라고 하면 리더가 대신 돌리고 결과를 확인한다. 스크립트가 하는 일은 다음과 같고, 다시 돌리면 갱신이다.
 
-1. `.claude/agents/`와 `.claude/skills/`를 대상 저장소의 `.claude/` 아래로 복사한다 (덮어쓴다).
+1. `.claude/agents/`와 `.claude/skills/`를 대상 저장소의 `.claude/` 아래에 맞춘다. 설치 기록(`.claude/harness.json` — 버전과 받은 때의 파일 해시)과 비교해, 그 프로젝트에서 고친 파일과 더한 파일은 그대로 두고 나머지만 원본으로 바꾼다. 프로젝트와 원본이 둘 다 고친 파일은 프로젝트 것을 두고 원본 것을 `.claude/harness-incoming/`에 둔다(합치는 절차는 `harness-improvement`의 "원본 갱신 합치기"). `--overwrite`는 고친 파일도 원본으로 바꾸고 바꾸기 전 것을 `.claude/harness-backup/<시각>/`에 둔다.
 2. `CLAUDE.template.md`를 대상 `CLAUDE.md`로 복사한다. 이미 있으면 하네스 절만 덧붙이거나 갱신한다.
-3. 이 저장소의 `.claude/settings.json`(마켓플레이스와 플러그인)을 대상 `.claude/settings.json`에 합친다.
+3. 이 저장소의 `.claude/settings.json`(마켓플레이스와 플러그인)을 대상 `.claude/settings.json`에 합치고, 서브에이전트 실행 요약을 남기는 `SubagentStop` hook을 등록한다.
 4. 대상 `.mcp.json`에 context7 MCP 서버를 등록한다. 기존 서버와 합친다.
-5. `.gitignore`에 `_tasks/`, `.worktrees/`를 넣는다.
+5. `.gitignore`에 `_tasks/`, `.worktrees/`, `.claude/harness-backup/`을 넣는다.
 6. git 저장소인지 확인한다. `python3`가 있어야 하고 외부 패키지는 필요 없다.
 
 설치한 뒤 대상 저장소에서 새 세션을 열어야 하네스가 로드된다. 첫 세션에서 context7 MCP 서버 승인이 한 번 뜬다. 그 다음부터는 요청만 하면 된다.
@@ -280,14 +327,16 @@ docs-lint.py code [경로…]   # 문서 참조만 있고 설명이 없는 코�
 ├── CLAUDE.template.md         # 대상 프로젝트 CLAUDE.md에 들어가는 run 규칙
 ├── README.md                  # 이 문서
 ├── install.sh                 # 대상 프로젝트에 설치·갱신
+├── VERSION                    # 릴리스 버전. 설치 기록에 적힌다
 ├── .mcp.json                  # context7 MCP 서버 (대상 프로젝트로 복사)
 ├── .gitignore
 └── .claude/
-    ├── agents/                # 에이전트 정의 15종
+    ├── agents/                # 에이전트 정의 16종
     │   ├── researcher.md  architect.md  spec-writer.md  ux-designer.md  contract-designer.md
     │   ├── security.md  backend-developer.md  frontend-developer.md  devops.md  verifier.md
-    │   └── critic.md  doc-reviewer.md  code-reviewer.md  investigator.md  impact-analyst.md
-    └── skills/                # 스킬 26종
+    │   ├── critic.md  doc-reviewer.md  code-reviewer.md  investigator.md  impact-analyst.md
+    │   └── harness-improver.md
+    └── skills/                # 스킬 27종
         ├── orchestration/
         │   ├── SKILL.md
         │   ├── references/    # dispatch, intake, ledger-format, split
@@ -295,6 +344,8 @@ docs-lint.py code [경로…]   # 문서 참조만 있고 설명이 없는 코�
         ├── task-execution/SKILL.md
         ├── design-docs/SKILL.md, templates/*.md (31종)
         │   └── scripts/docs-lint.py
+        ├── harness-improvement/SKILL.md, templates/proposal.md, changes.md
+        │   └── scripts/harness-audit.py, harness-manifest.py
         ├── security-compliance/SKILL.md
         ├── architecture/  research/  spec-authoring/  ux-design/  interface-contract/
         ├── backend-work/  frontend-work/  ci-cd/  debugging/  impact-analysis/
@@ -304,10 +355,10 @@ docs-lint.py code [경로…]   # 문서 참조만 있고 설명이 없는 코�
         └── (각 SKILL.md)
 ```
 
-run을 돌리면 여기에 `_tasks/<run>/`(진행 기록)과 `docs/`(산출물)가 생긴다.
+run을 돌리면 대상 프로젝트에 `_tasks/<run>/`(진행 기록), `_tasks/_harness/`(하네스 실행 기록), `docs/`(산출물)가 생긴다.
 
 ---
 
 ## 하네스 자체를 고칠 때
 
-`.claude/` 아래 파일과 `CLAUDE.md`를 고치는 요청은 `orchestration`으로 돌리지 않는다. 직접 고치고 커밋한다. `CHANGELOG.md`는 릴리스 버전이 바뀔 때만 적는다. 실행 중인 run이 있으면 하네스 수정은 그 run이 끝난 뒤에 한다. 스킬과 에이전트 정의는 부를 때 새로 읽히므로, run 도중에 고치면 남은 호출부터 바뀐 규칙이 적용된다.
+이 저장소(하네스 소스)에서 `.claude/` 아래 파일과 `CLAUDE.md`를 고치는 요청은 `orchestration`으로 돌리지 않는다. 직접 고치고 커밋한다. 설치된 프로젝트에서 그 프로젝트의 하네스를 고치는 것은 위 "하네스 자가개선" 절차를 따른다. `CHANGELOG.md`는 릴리스 버전이 바뀔 때만 적는다. 실행 중인 run이 있으면 하네스 수정은 그 run이 끝난 뒤에 한다. 스킬과 에이전트 정의는 부를 때 새로 읽히므로, run 도중에 고치면 남은 호출부터 바뀐 규칙이 적용된다.

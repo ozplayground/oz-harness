@@ -12,7 +12,9 @@
 docs 검사 — 위반(종료 1):
   - YAML 머리말, 작성자·작성일·버전·검토자 표
   - task ID(T1, T1-W1), finding 번호(T1-F1, T1-S1), 비판 번호(P-C1)
-  - `_tasks/` 경로, 에이전트 이름, "라운드"·"재작업"·"리뷰 반영"·"finding" 같은 진행 기록 어휘
+  - `_tasks/` 경로, 에이전트 이름, "라운드"·"재작업"·"리뷰 반영"·"finding" 같은 진행 기록 어휘.
+    어휘는 낱말의 시작에서만 맞춘다. "백그라운드"의 "라운드"는 아니고 "라운드에서", "finding을"은 맞다.
+    코드 블록(```)과 인라인 코드(`...`) 안의 낱말은 어휘 검사에서 뺀다
   - 템플릿 안내문 잔재("작성 예:", "각 절 아래의 설명은 …")
 docs 검사 — 경고(종료 코드에 영향 없음):
   - 깨진 상대 링크
@@ -37,6 +39,21 @@ AGENT_WORDS = [
     "critic", "doc-reviewer", "code-reviewer", "investigator",
 ]
 PROGRESS_WORDS = ["라운드", "재작업", "리뷰 반영", "비평 반영", "지적 반영", "finding", "이번 회차", "재검토 결과"]
+
+
+def _progress_pattern(word: str) -> re.Pattern:
+    """진행 기록 어휘를 낱말의 시작에서만 맞추는 패턴."""
+    if word[0].isascii():
+        # 영문은 낱말 경계로 맞춘다. 경계를 ASCII 글자로만 따져서 한글 조사가 붙은 "finding을"도 맞는다. 복수형도 같은 낱말이다
+        return re.compile(rf"(?<![A-Za-z0-9_]){re.escape(word)}s?(?![A-Za-z0-9_])", re.I)
+    # 한글은 앞 글자가 한글이면 다른 낱말의 일부다("백그라운드"). 뒤에 붙는 조사는 그대로 맞는다("라운드에서")
+    return re.compile(rf"(?<![가-힣]){re.escape(word)}")
+
+
+PROGRESS_RES = [(w, _progress_pattern(w)) for w in PROGRESS_WORDS]
+# 여는 펜스는 백틱 셋 이상과 언어 이름뿐이다. 같은 줄에 백틱이 또 있으면 인라인 코드다
+FENCE = re.compile(r"^\s*`{3,}([^`]*)$")
+INLINE_CODE = re.compile(r"(`+).+?\1")
 TEMPLATE_REMNANTS = ["작성 예:", "각 절 아래의 설명은", "문서를 완성할 때 지운다"]
 META_ROWS = re.compile(r"^\|\s*(작성자|작성일|버전|검토자|리뷰어|run|task|라운드)\s*\|", re.M)
 TASK_ID = re.compile(r"(?<![\w/-])T\d{1,3}(?:-[A-Z]{1,2}\d{1,3})?(?![\w-])")
@@ -82,10 +99,23 @@ def check_doc(path: str, root: str) -> tuple[list[str], list[str]]:
             viol.append(f"{rel}:{ln} 비판 번호 `{s}`")
         for ln, s in _lines_with(ROUND_EN, text):
             viol.append(f"{rel}:{ln} 라운드 표기 `{s}`")
+        in_fence = False
         for ln, line in enumerate(text.splitlines(), 1):
             low = line.lower()
-            for w in PROGRESS_WORDS:
-                if w.lower() in low:
+            # 코드 블록과 인라인 코드 안의 낱말은 옮겨 적은 코드나 원문이지 진행 기록이 아니다.
+            # 어휘 검사에서만 빼고, 아래의 에이전트 이름 검사는 줄 전체를 그대로 본다
+            fence = FENCE.match(line)
+            if in_fence:
+                prose = ""
+                if fence and not fence.group(1).strip():
+                    in_fence = False
+            elif fence:
+                prose = ""
+                in_fence = True
+            else:
+                prose = INLINE_CODE.sub(" ", line)
+            for w, pat in PROGRESS_RES:
+                if pat.search(prose):
                     viol.append(f"{rel}:{ln} 진행 기록 어휘 `{w}`")
             for a in AGENT_WORDS:
                 if re.search(rf"(?<![\w-]){re.escape(a)}(?![\w-])", low):

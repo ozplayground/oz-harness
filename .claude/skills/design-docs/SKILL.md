@@ -77,7 +77,12 @@ description: 이 프로젝트의 모든 문서가 어디에, 무슨 이름으로
 | `_tasks/<run>/reports/<id>.md` | 보고서 (계획 → 진행 → 완료) | 산출물을 만드는 에이전트 | `templates/report.md` |
 | `_tasks/<run>/reviews/<id>-r<n>.md` | 리뷰. 보안 검토는 `<id>-security-r<n>.md` | doc-reviewer, code-reviewer, security | `templates/review.md` |
 | `_tasks/<run>/critique/<대상>-r<n>.md` | 비판. 대상은 문서 비평이면 그 문서를 만든 task ID, 계획 비판이면 `plan` | critic | `templates/critique.md` |
+| `_tasks/<run>/common-brief.md` | run 공통 브리프 — 이 run의 모든 task에 해당하는 환경 사실(설치·테스트 명령, 도구 경로, 포트, 떠 있는 컨테이너 세트, 금지 명령) | 리더 | 없음 |
 | `_tasks/unattended.json` | 무인 모드 상태 — `{"state": "on|off", "since": ..., "mandate_version": n}` | 리더 | 없음 |
+| `_tasks/_harness/agent-runs.jsonl` | 서브에이전트 실행 요약. 끝날 때마다 한 줄 | hook (`harness-audit.py record`) | 없음 |
+| `_tasks/_harness/audits/<run>.md` | 하네스 감사 보고 | 리더 (`harness-audit.py run`) | 없음 |
+| `_tasks/_harness/proposals/<날짜>-<run>.md` | 하네스 개선안 | harness-improver | `.claude/skills/harness-improvement/templates/proposal.md` |
+| `.claude/HARNESS-CHANGES.md` | 하네스 변경 기록 | harness-improver | `.claude/skills/harness-improvement/templates/changes.md` |
 
 **에이전트는 이 표에서 자기에게 배정된 문서만 쓴다.** 브리프가 문서 이름을 부르면 위치는 여기서 찾는다. 표에 없는 문서가 필요하면 만들지 말고 보고서의 "다음에 필요한 것"에 적는다 — 종류를 늘리는 건 리더가 사용자 확인 뒤 이 표를 고쳐서 한다.
 
