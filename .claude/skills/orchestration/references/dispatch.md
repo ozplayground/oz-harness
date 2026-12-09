@@ -20,7 +20,7 @@ run: <run>  task: <id>  제목: <제목>
 - 보고에 "다음에 필요한 것" 절
 
 ## PATHS
-작업 트리: <.worktrees/<task> 절대 경로> (브랜치 feature/<run>/<task>). 이 안에서만 일한다
+작업 트리: <.worktrees/<task> 절대 경로> (브랜치 task/<run>/<task>). 이 안에서만 일한다
 소유: <경로 목록>
 이 밖은 읽기만 한다. 밖을 바꿔야 완료된다면 멈추고 보고한다.
 

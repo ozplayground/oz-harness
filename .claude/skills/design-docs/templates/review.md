@@ -42,7 +42,7 @@
 
 작성 예:
 
-> 소유 경로 밖 변경: 없음. `git diff --name-only feature/order-service...feature/order-service/i1` 3개 파일 모두 `server/orders/api/**`, `server/tests/api/**` 안.
+> 소유 경로 밖 변경: 없음. `git diff --name-only feature/order-service...task/order-service/i1` 3개 파일 모두 `server/orders/api/**`, `server/tests/api/**` 안.
 > 요청 밖 변경: 없음. 같이 고친 버그 1건은 소유 파일 안이고 재현 테스트가 있다.
 > 내가 정한 것: 재시도 한도 기준 시각 UTC — 공통 규약 범위 안, 문제 없음.
 

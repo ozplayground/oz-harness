@@ -14,11 +14,11 @@ description: run과 task의 산출물을 git으로 다루는 방법. task마다 
 | `main` | — | — | 배포된 상태만. 직접 커밋하지 않는다 |
 | `develop` | `main` | — | 통합 기준선. PR 머지로만 바뀐다 (원격이 없으면 리더의 `--no-ff` 로컬 머지) |
 | `feature/<run>` | `develop` | `develop` (PR, 머지 커밋) | 리더 |
-| `feature/<run>/<task>` | `feature/<run>` | `feature/<run>` (`--no-ff`) | 만드는 에이전트가 커밋, 리더가 머지 |
+| `task/<run>/<task>` | `feature/<run>` (핫픽스면 `hotfix/<run>`) | 분기한 run 브랜치 (`--no-ff`) | 만드는 에이전트가 커밋, 리더가 머지 |
 | `release/<version>` | `develop` | `main`과 `develop` | 리더 |
 | `hotfix/<run>` | `main` | `main`과 `develop` | 리더 |
 
-`<run>`은 run 이름(kebab-case), `<task>`는 산출물 task의 ID(소문자), `<version>`은 SemVer다. 재작업은 새 브랜치를 만들지 않고 대상 task의 브랜치와 워크트리를 그대로 쓴다. 워크트리 경로는 `.worktrees/<task>`이고 `.gitignore`에 `.worktrees/`를 넣는다.
+`<run>`은 run 이름(kebab-case), `<task>`는 산출물 task의 ID(소문자), `<version>`은 SemVer다. task 브랜치는 run 브랜치 아래(`feature/<run>/<task>`)에 두지 않는다. git은 `feature/<run>` 브랜치가 있으면 그 이름을 앞부분으로 쓰는 브랜치를 만들지 못한다(`cannot lock ref`). 그래서 접두사를 `task/`로 가른다. 재작업은 새 브랜치를 만들지 않고 대상 task의 브랜치와 워크트리를 그대로 쓴다. 워크트리 경로는 `.worktrees/<task>`이고 `.gitignore`에 `.worktrees/`를 넣는다.
 
 ## 만드는 에이전트의 규칙
 
@@ -41,16 +41,18 @@ description: run과 task의 산출물을 git으로 다루는 방법. task마다 
 
 type은 `feat` `fix` `docs` `test` `ci` `build` `refactor` `chore` `merge`(머지 커밋) `sync`(내려 주기 머지 커밋).
 
-한 줄 요약은 50자 안이고 무엇이 바뀌었는지만 말한다. "주문 조회 API 추가", "결제 재시도 설계". 작업 경위, 라운드, 지적 번호, task ID, run 이름, 괄호 안 나열, "사람이 읽게 다시 씀" 같은 말은 어디에도 넣지 않는다. 꼬리표도 없다. 경위가 필요하면 본문에 한두 문장. 어느 run·task의 커밋인지는 브랜치 이름(`feature/<run>/<task>`)과 머지 커밋이 말한다. `git log --first-parent feature/<run>`으로 task 단위 이력을, `git log feature/<run>..feature/<run>/<task>`로 task 안의 커밋을 본다.
+한 줄 요약은 50자 안이고 무엇이 바뀌었는지만 말한다. "주문 조회 API 추가", "결제 재시도 설계". 작업 경위, 라운드, 지적 번호, task ID, run 이름, 괄호 안 나열, "사람이 읽게 다시 씀" 같은 말은 어디에도 넣지 않는다. 꼬리표도 없다. 경위가 필요하면 본문에 한두 문장. 어느 run·task의 커밋인지는 브랜치 이름(`task/<run>/<task>`)과 머지 커밋이 말한다. `git log --first-parent feature/<run>`으로 task 단위 이력을, `git log feature/<run>..task/<run>/<task>`로 task 안의 커밋을 본다.
 
 ## 리더 작업
 
 ### run 시작
 
 ```bash
-# develop이 없으면 만든다. 커밋이 하나도 없는 저장소면 main에 초기 커밋부터
-git switch -c develop main && git push -u origin develop        # push는 원격이 있을 때만
-git switch develop && git pull --ff-only origin develop
+git fetch origin                                     # 원격이 있을 때만
+git switch develop                                   # 로컬에 없고 원격에 있으면 원격 것을 따라 만들어진다
+#   develop이 어디에도 없으면: git switch -c develop main   (원격이 있으면 이어서 git push -u origin develop)
+#   커밋이 하나도 없는 저장소면 main에 초기 커밋부터 만든다
+git pull --ff-only origin develop                    # 원격이 있을 때만
 git switch -c feature/<run>
 ```
 
@@ -61,9 +63,11 @@ git switch -c feature/<run>
 **워크트리를 만들면 의존성 설치까지가 한 절차다.** 새 워크트리는 빈 환경이다. 로컬 실행 문서(`docs/dev/setup.md`)의 설치 명령을 선택 의존성까지 포함해 돌리고, 기준선 테스트를 한 번 돌려 초록인지 확인한 뒤 브리프를 던진다. 이걸 빼면 선택 의존성이 필요한 테스트가 깨지고, 그것을 코드 결함으로 오해해 task가 하나 더 생긴다.
 
 ```bash
-git worktree add -b feature/<run>/<task> .worktrees/<task> feature/<run>
-git -C .worktrees/<task> merge --no-ff feature/<run> -m "sync: <무엇을> 내려받음"
+git worktree add -b task/<run>/<task> .worktrees/<task> feature/<run>
 (cd .worktrees/<task> && <설치 명령 — 예: uv sync --all-extras / npm ci / pip install -e ".[dev]"> && <테스트 명령>)
+
+# 내려 주기 — 이미 있는 워크트리(재작업, 오래 도는 task)에 그 사이 바뀐 feature/<run>을 넣을 때만
+git -C .worktrees/<task> merge --no-ff feature/<run> -m "sync: <무엇을> 내려받음"
 ```
 
 ### task 완료 — 검사와 머지
@@ -71,10 +75,10 @@ git -C .worktrees/<task> merge --no-ff feature/<run> -m "sync: <무엇을> 내�
 리뷰어는 3-dot diff로 그 task의 기여만 본다. 리더는 보고서 확인(소유 경로, 증거 수준, 코드면 직접 돌린 테스트, 문서면 `docs-lint.py docs`)이 끝나면 머지한다. 판정 task(비평·리뷰)가 끝나기를 기다리지 않는다. 문서의 첫 버전이 `feature/<run>`에 있어야 뒤 task가 읽는다. 판정 뒤 재작업이 생기면 같은 task 브랜치에 이어 커밋하고 다시 머지한다.
 
 ```bash
-git diff --name-only feature/<run>...feature/<run>/<task>     # 소유 경로 밖 파일이 있으면 머지하지 않는다
-git diff feature/<run>...feature/<run>/<task>                 # 리뷰어가 보는 내용
+git diff --name-only feature/<run>...task/<run>/<task>        # 소유 경로 밖 파일이 있으면 머지하지 않는다
+git diff feature/<run>...task/<run>/<task>                    # 리뷰어가 보는 내용
 python3 .claude/skills/design-docs/scripts/docs-lint.py docs .worktrees/<task>/docs   # 문서가 있으면
-git merge --no-ff feature/<run>/<task> -m "merge: <요약>"
+git merge --no-ff task/<run>/<task> -m "merge: <요약>"           # 주 작업 트리가 feature/<run>에 있는 상태에서
 ```
 
 머지 충돌은 소유 경로가 겹쳤다는 신호다. 풀지 말고 원장의 경로 검사로 돌아간다.
@@ -86,13 +90,13 @@ git merge --no-ff feature/<run>/<task> -m "merge: <요약>"
 ```bash
 git push -u origin feature/<run>
 gh pr create --base develop --head feature/<run> --title "<run>" --body "<run 보고서 요약>"
-gh pr checks --watch                                          # CI가 있으면 통과를 기다린다. 실패하면 머지하지 않는다
-gh pr merge --merge
+gh pr checks feature/<run> --watch                            # CI가 있으면 통과를 기다린다. 실패하면 머지하지 않는다
+gh pr merge feature/<run> --merge
 git switch develop && git pull --ff-only origin develop
 #   원격이 없으면: git switch develop && git merge --no-ff feature/<run> -m "merge: <run>"
 ```
 
-PR 본문은 run 보고서의 요구 대비 결과, 자동 결정, 문제가 있는 것, 미검증을 옮긴다. 저장소에 CI 워크플로가 없으면 PR 체크가 없으므로 리더가 run 브랜치에서 돌린 전체 테스트·린트 결과를 근거로 머지한다. 머지 커밋 해시와 PR 주소를 run 보고서 변경 이력에 덧붙인다.
+`gh pr create`는 `--title`과 `--body`를 둘 다 준다(대화형이 아니면 하나만으로는 실패한다). `gh pr merge`와 `gh pr checks`는 대상 브랜치를 인자로 준다. 인자가 없으면 지금 체크아웃된 브랜치의 PR을 찾는다. PR 본문은 run 보고서의 요구 대비 결과, 자동 결정, 문제가 있는 것, 미검증을 옮긴다. 저장소에 CI 워크플로가 없으면 PR 체크가 없으므로 리더가 run 브랜치에서 돌린 전체 테스트·린트 결과를 근거로 머지한다. 머지 커밋 해시와 PR 주소를 run 보고서 변경 이력에 덧붙인다.
 
 ### 정리
 
@@ -100,7 +104,7 @@ PR 본문은 run 보고서의 요구 대비 결과, 자동 결정, 문제가 있
 
 ```bash
 git worktree remove .worktrees/<task> && git worktree prune
-git branch -d feature/<run>/<task>
+git branch -d task/<run>/<task>
 git branch -d feature/<run>
 ```
 
@@ -111,29 +115,31 @@ git branch -d feature/<run>
 ```bash
 git branch release/<version> develop
 git push -u origin release/<version>
-gh pr create --base main --head release/<version> --title "release <version>"
-gh pr merge --merge
+gh pr create --base main --head release/<version> --title "release <version>" --body "<릴리스에 들어가는 run 목록>"
+gh pr merge release/<version> --merge
 git switch main && git pull --ff-only origin main
 git tag -a v<version> -m "release <version>" && git push origin v<version>
-gh pr create --base develop --head main --title "sync: release <version>"
-gh pr merge --merge
+gh pr create --base develop --head main --title "sync: release <version>" --body "릴리스 머지 커밋을 develop에 맞춘다"
+gh pr merge main --merge
 git switch develop && git pull --ff-only origin develop
 git branch -d release/<version>
 ```
 
 ### 핫픽스 — 사용자가 요구할 때
 
-통합 지점은 `hotfix/<run>`, task 브랜치는 `hotfix/<run>/<task>`, 리뷰 기준선은 `main...hotfix/<run>`이다. task 워크트리·검사·머지는 feature와 같다.
+통합 지점은 `hotfix/<run>`, task 브랜치는 feature와 같은 `task/<run>/<task>`(분기 원본만 `hotfix/<run>`), 리뷰 기준선은 `main...hotfix/<run>`이다. task 워크트리·검사·머지는 feature와 같고, 명령의 `feature/<run>` 자리에 `hotfix/<run>`을 쓴다.
 
 ```bash
 git switch main && git pull --ff-only origin main
 git switch -c hotfix/<run>
-# … task 워크트리·검사·머지 (feature/<run> → hotfix/<run>)
+# … task 워크트리·검사·머지 (task/<run>/<task> → hotfix/<run>)
 git push -u origin hotfix/<run>
-gh pr create --base main --head hotfix/<run> && gh pr merge --merge
+gh pr create --base main --head hotfix/<run> --title "hotfix: <run>" --body "<고친 것과 확인한 것>"
+gh pr merge hotfix/<run> --merge
 git switch main && git pull --ff-only origin main
 git tag -a v<patch-version> -m "hotfix <run>" && git push origin v<patch-version>
-gh pr create --base develop --head main --title "sync: hotfix <run>" && gh pr merge --merge
+gh pr create --base develop --head main --title "sync: hotfix <run>" --body "핫픽스 머지 커밋을 develop에 맞춘다"
+gh pr merge main --merge
 git switch develop && git pull --ff-only origin develop
 ```
 

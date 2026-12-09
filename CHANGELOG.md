@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.1] - 2026-12-09
+
+### Fixed
+
+- task 브랜치 이름을 `feature/<run>/<task>`에서 `task/<run>/<task>`로. git은 `feature/<run>` 브랜치가 있으면 그 이름을 앞부분으로 쓰는 브랜치를 만들지 못해서(`cannot lock ref`), `git-workflow`에 적힌 `git worktree add -b feature/<run>/<task>`가 첫 task부터 실패했다. 핫픽스의 `hotfix/<run>/<task>`도 같은 이유로 `task/<run>/<task>`를 쓴다. `orchestration`, `dispatch.md`, code-reviewer, review 템플릿의 브랜치 이름도 같이 고쳤다
+- 릴리스 절차의 `gh pr merge --merge`가 대상 없이 불려 지금 체크아웃된 브랜치의 PR을 찾았다. `gh pr merge`와 `gh pr checks`에 브랜치를 인자로 준다
+- 릴리스·핫픽스의 `gh pr create`에 `--body`가 없어 대화형이 아닌 실행에서 실패했다. `--title`과 `--body`를 둘 다 준다
+- run 시작 절차가 원격이 없는 저장소에서도 `git pull`을 돌리게 적혀 있었다. 원격이 있을 때만 `fetch`·`pull`을 하고, develop이 원격에만 있으면 그것을 따라 만든다
+- 워크트리를 만든 직후의 내려 주기 머지를 뺐다. 방금 분기한 브랜치에는 받을 것이 없다. 내려 주기는 이미 있는 워크트리에 바뀐 run 브랜치를 넣을 때만 한다
+
 ## [0.5.0] - 2026-12-09
 
 하네스로 돌린 프로젝트의 운영 피드백. 지침과 템플릿에 적힌 지어낸 번역어(시험, 관문, 첫 판, 정본 같은 말)를 에이전트가 그대로 따라 써서 문서와 사용자 보고에 들어왔다. 용어 기준을 `humanizer` 맨 앞에 두고 하네스 자신의 문장도 같은 기준으로 고쳤다.

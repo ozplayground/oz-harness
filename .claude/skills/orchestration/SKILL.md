@@ -118,7 +118,7 @@ run 보고서 템플릿으로 §요구를 만든다.
   ready = ledger.py ready <run>
   ready가 비고 미완료가 남아 있으면 → failed마다 원인(빈 결정, 틀린 문서, 환경 부재)을 찾아 그것을 고치는 task를 추가하고 다시 순환
   ready 중 최대 5개를 던진다. 동시에 도는 서브에이전트는 5개를 넘기지 않는다. 하나가 끝나면 그 자리에 다음 ready를 던진다. task의 agent가 subagent_type이다 (브리프는 references/dispatch.md, 내용은 ledger.py brief). brief가 model, effort를 내면 Agent의 model, effort로 넘긴다
-  산출물 task는 워크트리와 브랜치 feature/<run>/<task>를 만들고 의존성을 설치해 준다. 재작업은 대상 task의 워크트리를 그대로 (git-workflow)
+  산출물 task는 워크트리와 브랜치 task/<run>/<task>를 만들고 의존성을 설치해 준다. 재작업은 대상 task의 워크트리를 그대로 (git-workflow)
   각 task를 running으로 (--because)
   결과 알림을 기다린다 (폴링하지 않는다)
 ```
