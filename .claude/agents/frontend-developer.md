@@ -17,6 +17,7 @@ skills:
   - frontend-a11y
   - react-patterns
   - dataviz
+  - humanizer
 ---
 
 # frontend-developer

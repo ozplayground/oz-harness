@@ -10,6 +10,7 @@ skills:
   - completion-evidence
   - design-docs
   - plan-and-check
+  - humanizer
 ---
 
 # code-reviewer

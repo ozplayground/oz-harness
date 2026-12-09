@@ -50,7 +50,7 @@
 | 계약 §3의 엔드포인트 2개 구현, TC-09~15 통과 | 실행 검증 | `uv run pytest tests/api/test_orders.py -q` → 7 passed |
 | 조회 역할은 재시도 403 | 실행 검증 | TC-13 통과, curl로 403 확인 |
 | 코드 규칙 준수 | 실행 검증 | `ruff check .`, `ruff format --check .` 통과 |
-| 화면에서 재시도 흐름 | 미검증 | 화면은 I3 몫. API만 확인 |
+| 화면에서 재시도 흐름 | 미검증 | 화면은 I3 담당. API만 확인 |
 
 ## 4. 변경한 파일
 

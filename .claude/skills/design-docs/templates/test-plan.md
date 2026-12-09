@@ -42,7 +42,7 @@
 |---|---|
 | Python | 3.13 |
 | PostgreSQL | 18 (Docker `postgres:18-alpine`) |
-| 브라우저 | Chrome 안정판 |
+| 브라우저 | Chrome 안정 버전 |
 | 결제 대행사 | 로컬 가짜 서버 `tests/fakes/payment.py` |
 
 ## 4. 테스트 데이터

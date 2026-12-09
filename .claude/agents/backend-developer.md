@@ -12,6 +12,7 @@ skills:
   - plan-and-check
   - completion-evidence
   - git-workflow
+  - humanizer
 ---
 
 # backend-developer

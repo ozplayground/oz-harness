@@ -1,7 +1,7 @@
 # task-driven-harness
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.4.1-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](CHANGELOG.md)
 
 Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자의 요청을 분석·계획하고, task로 나눠 서브에이전트에 분배하고, 산출물로 완료를 판정하는 하네스**다.
 
@@ -19,9 +19,9 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 - **단위는 task다.** 만드는 것도, 비평·리뷰·재작업도 task다. task마다 맡는 에이전트가 하나 있고, 순서는 task 간 의존이다. task와 task를 잇는 것은 리더다. 고정된 단계(기획→설계→구현)는 없다.
 - **시킨 것만 한다.** 범위를 넓히는 모든 결정은 사용자에게 돌아간다.
 - **완료는 보고가 아니라 산출물로 판정한다.**
-- **판정은 문서마다 처음 두 번.** 새 문서의 첫 판에 `critic` 비평과 `doc-reviewer` 리뷰를 붙인다(1차). 지적은 재작업 한 번으로 전부 반영하고, 같은 인스턴스가 해소 여부만 확인한다(2차). 3차는 없다. 남은 지적은 리더가 되돌려 보내고 직접 대조해 닫는다. 원장이 세 번째 판정의 등록을 거부한다. 개발이 끝난 뒤 문서를 한 번에 맞추는 정합 task에 비평·리뷰를 한 번 더 붙인다. 코드는 테스트 통과가 판정이고, 코드 리뷰·보안 검토는 사용자가 요구했거나 보안 경계 코드일 때만 붙는다.
+- **판정은 문서마다 처음 두 번.** 새 문서의 첫 버전에 `critic` 비평과 `doc-reviewer` 리뷰를 붙인다(1차). 지적은 재작업 한 번으로 전부 반영하고, 같은 인스턴스가 해소 여부만 확인한다(2차). 3차는 없다. 남은 지적은 리더가 되돌려 보내고 직접 대조해 닫는다. 원장이 세 번째 판정의 등록을 거부한다. 개발이 끝난 뒤 문서를 한 번에 맞추는 정합 task에 비평·리뷰를 한 번 더 붙인다. 코드는 테스트 통과가 판정이고, 코드 리뷰·보안 검토는 사용자가 요구했거나 보안 경계 코드일 때만 붙는다.
 - **번호는 작업 안에서만.** 지적 번호, 비판 번호는 `_tasks/` 안에서 서로 가리키는 데만 쓴다. 사용자에게 말할 때와 `docs/`(run 보고서 포함)에는 내용으로 쓴다.
-- **구현은 구조 결정이 확정되면 시작한다.** 입력 문서의 첫 판이 있으면 그 문서의 판정이 끝나기를 기다리지 않는다. 구현 중에는 문서를 고치지 않고, 세부는 코드에서 정해 보고서에 적고, 구현이 끝나면 문서 정합 task 하나로 문서를 한 번에 맞춘다.
+- **구현은 구조 결정이 확정되면 시작한다.** 입력 문서의 첫 버전이 있으면 그 문서의 판정이 끝나기를 기다리지 않는다. 구현 중에는 문서를 고치지 않고, 세부는 코드에서 정해 보고서에 적고, 구현이 끝나면 문서 정합 task 하나로 문서를 한 번에 맞춘다.
 - **`docs/`는 최종 산출물이다.** 작업 기록(task ID, finding 번호, 라운드, 에이전트 이름)은 `_tasks/`에만 있다. `docs-lint.py`가 검사하고, 위반이 있으면 문서 task는 `done`이 되지 않는다.
 - **계획은 검증을 받는다.** 구현 투입 전에 `critic`이 계획을 한 번 비판하고, 사용자가 승인한다.
 - **판단은 기록한다.** 계획·호출의 근거를 원장 `log`에 `--because`로 남긴다.
@@ -55,9 +55,9 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 1. **분석** — 받은 것(given)과 요구(wanted)를 분리하고, 받은 문서를 적재해 **결손을 채우지 않고 목록으로** 올린다. 결손은 결정 / 계약 / 중간 산출물 셋으로 갈린다 (`references/intake.md`).
 2. **계획** — 직접 모드(task 하나, 새 결정 없음, 파일 서너 개 이하)면 원장 없이 에이전트 하나를 던지고 리더가 직접 확인(코드면 테스트, 문서면 `docs-lint.py`)해 끝낸다. 판정 에이전트는 붙이지 않는다. 보안·규제 대상이면 `security` 요건 task를 맨 앞에 둔다. 되돌리기 어려운 구조 결정이 걸려 있으면 먼저 `architect`를 부르고, 조사를 거쳐 결정 초안과 후속 필수 설계 목록을 받는다. 그 다음 리더가 요구·결손·후속 설계를 `references/split.md`의 규칙(산출물 하나에 task 하나, 소유 경로 겹침 금지, 공유 자원은 선행 task, 의존은 입력 의존과 파일 충돌뿐)으로 task로 나눠 원장에 등록한다.
 3. **비판과 승인** — 구현 task가 등록되면 투입 전에 `critic`을 한 번 던진다. 두 번째는 없다. 그 다음 task 표와 결정 선택지를 사용자에게 올려 승인을 받는다. 사용자에게 묻는 요구는 원문에서 온 것뿐이고, PRD가 풀어 쓰며 덧붙인 `(보강)` 조건은 리더가 정리한다.
-4. **분배** — 의존이 풀린 task를 동시에 5개까지 던진다. 구현 task는 구조 결정이 확정되고 입력 문서의 첫 판이 run 브랜치에 있으면 던진다. 판정 완료를 기다리지 않는다. 워크트리를 만들면 의존성 설치까지가 한 절차다. 에이전트 종류마다 첫 호출이 끝나면 기록에서 정의의 스킬이 실제로 로드됐는지 확인한다.
+4. **분배** — 의존이 풀린 task를 동시에 5개까지 던진다. 구현 task는 구조 결정이 확정되고 입력 문서의 첫 버전이 run 브랜치에 있으면 던진다. 판정 완료를 기다리지 않는다. 워크트리를 만들면 의존성 설치까지가 한 절차다. 에이전트 종류마다 첫 호출이 끝나면 기록에서 정의의 스킬이 실제로 로드됐는지 확인한다.
 5. **판정과 잇기** — 보고가 오면 리더가 형식·소유 경로·증거 수준을 직접 확인하고, 코드면 테스트를 직접 돌리고, 문서면 `set done`이 `docs-lint.py`를 돌린다. done이 되면 run 브랜치에 머지하고, 문서면 `critic` 비평 task와 `doc-reviewer` 리뷰 task를 한 번씩 만들어 던진다. 코드에는 기본으로 판정을 붙이지 않는다. 사용자가 요구했으면 `code-reviewer`, 보안 경계 코드면 `security` 검토를 한 번.
-6. **재작업과 2차** — 1차 판정이 전부 끝나면 blocker·critical·major를 모아 원래 에이전트의 재작업 task 하나를 만든다. 심각도는 찾은 에이전트가 `verify-loop`의 다섯 단계(Blocker, Critical, Major, Minor, Trivial)로 붙인다. minor는 run 보고서 "알려진 문제"로, trivial(형식 지적)은 문서 정합으로 넘긴다. 결함을 고친 뒤 다시 돌릴 시험 범위는 리더가 정하지 않고 `impact-analyst`의 범위 파일로 정한다. 재작업 뒤 1차 판정 인스턴스를 재개해 2차로 해소 여부만 확인한다. 2차 뒤에 남은 지적은 3차 판정 없이 리더가 같은 에이전트에게 되돌려 보내고 산출물을 직접 대조해 닫는다. 고치지 않고 닫는 것은 반박이 맞다고 확인된 지적만이다. 원장이 세 번째 판정의 등록을 거부한다.
+6. **재작업과 2차** — 1차 판정이 전부 끝나면 blocker·critical·major를 모아 원래 에이전트의 재작업 task 하나를 만든다. 심각도는 찾은 에이전트가 `verify-loop`의 다섯 단계(Blocker, Critical, Major, Minor, Trivial)로 붙인다. minor는 run 보고서 "알려진 문제"로, trivial(형식 지적)은 문서 정합으로 넘긴다. 결함을 고친 뒤 다시 돌릴 테스트 범위는 리더가 정하지 않고 `impact-analyst`의 범위 파일로 정한다. 재작업 뒤 1차 판정 인스턴스를 재개해 2차로 해소 여부만 확인한다. 2차 뒤에 남은 지적은 3차 판정 없이 리더가 같은 에이전트에게 되돌려 보내고 산출물을 직접 대조해 닫는다. 고치지 않고 닫는 것은 반박이 맞다고 확인된 지적만이다. 원장이 세 번째 판정의 등록을 거부한다.
 7. **종료** — 구현이 끝나면 문서 정합 task 하나로 구현 보고서의 "명세에 없어 내가 정한 것"과 trivial을 문서에 한 번에 옮기고, 그 결과에 비평·리뷰를 한 번씩 붙여 문서끼리, 문서와 코드·계약이 맞는지 본다. run 보고서를 쓰고, `git-workflow`대로 run 브랜치를 푸시하고 develop으로 PR·머지한다. 배포와 외부 전송은 하지 않는다.
 
 서브에이전트가 중간에 끊겨도 이어갈 수 있다. 만드는 에이전트는 보고서를 진행 중에 갱신하고, 재개는 세 경로를 순서대로 쓴다: 죽은 에이전트를 메시지로 되살리기(기본) → 에이전트 기록으로 상태 복원 → 새 인스턴스에 재개 브리프(마지막 수단).
@@ -70,7 +70,7 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 
 ### 만드는 에이전트 10종
 
-공통으로 `task-execution`(소유 경로, 중단 대비, 재개, 발견한 버그, 조사 위임, 재작업, 보고), `plan-and-check`, `completion-evidence`, `git-workflow`를 갖는다. 문서를 쓰는 쪽은 `design-docs`와 `humanizer`도.
+공통으로 `task-execution`(소유 경로, 중단 대비, 재개, 발견한 버그, 조사 위임, 재작업, 보고), `plan-and-check`, `completion-evidence`, `git-workflow`를 갖는다. 문서를 쓰는 쪽은 `design-docs`와 `humanizer`도 갖고, `backend-developer`와 `frontend-developer`는 코드 주석과 화면 문구에 `humanizer`를 쓴다.
 
 | 이름 | 하는 일 | 방법론 스킬 | 쓰는 곳 |
 |---|---|---|---|
@@ -93,9 +93,9 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 |---|---|---|---|
 | `critic` | 문서가 나올 때마다 내용을 비평한다 — 과잉 설계, 불필요한 기술, 근거 부족, 누락, 모순, 요구 대비. 구현 투입 전에는 계획을 비판한다 | `direction-review`, `verify-loop`, `design-docs`, `plan-and-check` | 비판 파일 |
 | `doc-reviewer` | 문서가 완료 기준을 채웠는지 대조 판정. 템플릿 절, 입력 문서 항목, 참조 ID, 결정 레벨 | `verify-loop`, `design-docs`, `plan-and-check` | 리뷰 파일 |
-| `code-reviewer` | 코드가 완료 기준을 채웠는지 판정. 테스트·빌드 직접 실행, 3-dot diff로 범위, 계약 대조, 경계면 | `verify-loop`, `git-workflow`, `completion-evidence`, `design-docs`, `plan-and-check` | 리뷰 파일 |
+| `code-reviewer` | 코드가 완료 기준을 채웠는지 판정. 테스트·빌드 직접 실행, 3-dot diff로 범위, 계약 대조, 경계면 | `verify-loop`, `git-workflow`, `completion-evidence`, `design-docs`, `plan-and-check`, `humanizer` | 리뷰 파일 |
 | `investigator` | 질문 하나에 `파일:줄` 근거를 붙여 200줄 이내로 답한다. 읽기 전용이고 누구나 부르며 위임의 종착점 | 없음 | 없음 |
-| `impact-analyst` | 바뀐 파일에서 의존·호출·계약·설정 키·데이터 형식을 따라가 다시 돌릴 시험 범위(부분/전체)를 정한다. 읽기 전용이고 리더가 부르는 보조라 원장에 task로 올리지 않는다 | `impact-analysis`, `completion-evidence` | 범위 파일 `_tasks/<run>/impact/` |
+| `impact-analyst` | 바뀐 파일에서 의존·호출·계약·설정 키·데이터 형식을 따라가 다시 돌릴 테스트 범위(부분/전체)를 정한다. 읽기 전용이고 리더가 부르는 보조라 원장에 task로 올리지 않는다 | `impact-analysis`, `completion-evidence` | 범위 파일 `_tasks/<run>/impact/` |
 
 ### 모델과 effort
 
@@ -103,8 +103,7 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 
 | 모델 · effort | 에이전트 | 일의 성격 |
 |---|---|---|
-| `fable` · high | `architect` | 되돌리기 어려운 구조 결정. 호출은 적고 틀리면 뒤 task가 전부 다시 돈다 |
-| `opus` · high | `critic`, `code-reviewer`, `security` | 만든 쪽이 놓친 결함·모순·취약점을 찾는다. 모델과 effort에 따라 찾는 양이 크게 달라지는 일이다 |
+| `opus` · high | `architect`, `critic`, `code-reviewer`, `security` | 되돌리기 어려운 구조 결정과, 만든 쪽이 놓친 결함·모순·취약점을 찾는 판정. 틀리면 뒤 task가 전부 다시 돌고, 모델과 effort에 따라 찾는 양이 크게 달라진다 |
 | `opus` · medium | `researcher`, `spec-writer`, `contract-designer` | 근거를 가려 결론을 내는 조사, 요구를 정의하는 명세, 구현 전부가 대조하는 계약 |
 | `sonnet` · high | `backend-developer`, `frontend-developer`, `devops`, `verifier`, `ux-designer`, `doc-reviewer`, `impact-analyst` | 입력 문서가 정해 준 범위 안에서 만들고, 돌리고, 대조한다. 호출이 가장 많다 |
 | `sonnet` · medium | `investigator` | 코드와 문서를 읽고 근거를 붙여 답한다 |
@@ -113,7 +112,6 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 
 | 에이전트 | 일의 종류 | 바꾸는 것 |
 |---|---|---|
-| `architect` | 구조 결정이 확정된 뒤의 설계 문서·로컬 실행·코드 규칙, as-is 추출 | `opus` |
 | `spec-writer` | 용어집, 레퍼런스·가이드 | `sonnet` · high |
 | `backend-developer`, `frontend-developer` | 원인을 모르는 버그·간헐 실패(`debugging`이 중심인 task) | `opus` · high |
 | 구현 에이전트 | 동시성·데이터 이전·보안 경계·금액 계산, 바닥 모듈 변경 | `opus` · high |
@@ -121,7 +119,7 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 | `investigator` | 위치만 묻는 조회 | `haiku` |
 | 문서를 쓰는 에이전트 | 판단 없이 옮기는 일 | 한 단계 아래 |
 
-실패 뒤 재투입은 원인을 가른다. 읽지 않았거나 검증을 건너뛴 실패면 effort를 올리고, 다 읽고 시도했는데 틀렸으면 모델을 올린다. 표는 `orchestration`의 `references/dispatch.md` "모델과 effort" 절에 있고, 바꾼 값은 원장의 `model`·`effort` 필드(`ledger.py`의 `--model`, `--effort`)에 근거와 함께 남는다.
+실패 뒤 재투입은 원인을 가른다. 읽지 않았거나 검증을 건너뛴 실패면 effort를 올리고, 다 읽고 시도했는데 틀렸으면 모델을 올린다(이미 `opus`면 effort를 올린다). 표는 `orchestration`의 `references/dispatch.md` "모델과 effort" 절에 있고, 바꾼 값은 원장의 `model`·`effort` 필드(`ledger.py`의 `--model`, `--effort`)에 근거와 함께 남는다.
 
 리더(메인 세션)는 분할·판정·잇기를 전부 맡으므로 `opus` 이상으로 돌린다. 프로젝트에 맞추려면 에이전트 정의의 `model`·`effort`와 위 표를 고친다.
 
@@ -152,7 +150,7 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 | `plan-and-check` | 계획을 먼저 쓰고, 계획에 대고 검사한다. 판정하는 쪽도 쓴다 |
 | `completion-evidence` | 완료는 증거와 함께 적는다. 기준마다 증거 수준, 보고서 절 이름과 순서 |
 | `design-docs` | 문서 표준 — 모든 문서의 위치·이름·템플릿(31종)·결정 레벨·승격 규칙, `docs/`와 `_tasks/`의 경계(docs는 결정된 것만, 작업 흔적·task ID 금지), 제목·ID·링크 규칙이 여기 한 곳에 있다 |
-| `humanizer` | 문서를 사람이 쓴 것처럼. 문장 규칙, 넣지 않는 것(과장, 빈 총평, 영문 병기, 번호·볼드 남발, 이모지, 빈 칸 채우기, 자기 지칭, 작업 경위), 구조, 문서 종류별 차이, 쓴 뒤 점검. 문서를 쓰는 에이전트와 doc-reviewer·critic이 로드한다 |
+| `humanizer` | 그 분야 전문가가 쓴 글처럼. 현업 개발자가 실제로 쓰는 용어(지어낸 번역어 금지, 쓰지 않는 말 표), 문장 규칙, AI 문체의 표시(과장, 준비 운동, 반복 요약, 장식용 굵은 글씨, 이모지, 빈 칸 채우기, 자기 지칭, 작업 경위), 구조, 문서 종류별 차이, 사용자에게 보고할 때, 쓴 뒤 점검. `docs/` 문서뿐 아니라 코드 주석·화면 문구·사용자 보고에도 쓴다. 문서를 쓰는 에이전트, 구현 에이전트, doc-reviewer·code-reviewer·critic이 로드한다 |
 
 ### 방법론 — 에이전트마다 하나
 
@@ -168,7 +166,7 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 | `frontend-work` | frontend-developer | 명세의 화면을 저장소의 방식으로 |
 | `ci-cd` | devops | 요구할 때만 만들고, 로컬에서 검증 가능한 만큼만 완료로 친다 |
 | `debugging` | backend-developer, frontend-developer | 원인을 알기 전에 고치지 않는다 — 재현 → 원인 → 최소 수정 → 증명 |
-| `impact-analysis` | impact-analyst | 바뀐 것 → 번지는 범위 → 영향 지도로 시험 단계 선택 → 전체 조건 판정 → 범위 파일 |
+| `impact-analysis` | impact-analyst | 바뀐 것 → 번지는 범위 → 영향 지도로 테스트 단계 선택 → 전체 조건 판정 → 범위 파일 |
 | `design-system` | ux-designer | 디자인 시스템 생성·점검, 시각 일관성 |
 | `frontend-design-direction` | ux-designer, frontend-developer | 제품에 맞는 화면 디자인 방향 |
 | `frontend-a11y` | ux-designer, frontend-developer | 시맨틱 HTML, ARIA, 폼 레이블, 키보드·포커스, 스크린 리더 |
@@ -178,7 +176,7 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 
 | 스킬 | 에이전트 | 한 줄 |
 |---|---|---|
-| `verify-loop` | doc-reviewer, code-reviewer, critic, security, verifier | 판정 형식, 심각도 다섯 단계 표(정본은 여기 한 곳), finding 기록, 재작업은 blocker·critical·major만, 형식은 trivial, 닫는 조건 |
+| `verify-loop` | doc-reviewer, code-reviewer, critic, security, verifier | 판정 형식, 심각도 다섯 단계 표(기준은 여기 한 곳), finding 기록, 재작업은 blocker·critical·major만, 형식은 trivial, 닫는 조건 |
 | `direction-review` | critic | 문서 비평 여섯 종류와 문서 종류별 확인 항목, 계획 비판, 한 번에 전부 보기, 처리 절차 |
 
 ### 플러그인

@@ -52,7 +52,7 @@ cd ../web && npm ci
 
 ## 3. 실행
 
-실행 단위마다 기동 명령, 필요한 설정, 떴는지 확인하는 방법을 적는다. 기동 순서도 적는다.
+실행 단위마다 시작 명령, 필요한 설정, 떴는지 확인하는 방법을 적는다. 시작 순서도 적는다.
 
 작성 예:
 
@@ -62,7 +62,7 @@ cd ../web && npm ci
 | worker | `uv run python -m orders.worker` | 같음 | 로그에 "worker started" |
 | web | `ORDERS_API_URL=http://localhost:8000 npm run dev` | `ORDERS_API_URL` | 브라우저에서 `localhost:3000/login` |
 
-기동 순서: PostgreSQL → api → worker → web. 조회 화면은 api만 있으면 되고, 결제 재시도는 worker가 있어야 처리된다.
+시작 순서: PostgreSQL → api → worker → web. 조회 화면은 api만 있으면 되고, 결제 재시도는 worker가 있어야 처리된다.
 
 ## 4. 설정 목록
 

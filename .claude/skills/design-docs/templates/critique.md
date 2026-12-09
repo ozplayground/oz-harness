@@ -5,7 +5,7 @@
 | 작성자 | critic |
 | run | |
 | 대상 | 문서 경로 (문서 비평) 또는 원장 (계획 비판) |
-| 라운드 | 1 (첫 판 전체) / 2 (해소 확인) |
+| 라운드 | 1 (첫 버전 전체) / 2 (해소 확인) |
 | 결론 | 무이의 / 이의 있음 (번호) |
 | 참고 문서 | 이 문서가 근거로 삼은 문서. 링크로 적는다. `[요구사항 정의서](../prd/orders.md)` |
 
@@ -19,7 +19,7 @@
 
 작성 예:
 
-> 대상: `docs/design/architecture.md` (2026-09-20 판)
+> 대상: `docs/design/architecture.md` (2026-09-20 버전)
 > 함께 읽은 것: `docs/prd/orders.md`, `docs/research/queue-options.md`, `docs/decisions/001~008`
 
 ## 2. 항목

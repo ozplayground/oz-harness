@@ -34,7 +34,7 @@
 
 기계적으로 막는 것:
   - 판정(critic·doc-reviewer·code-reviewer·security 검토)은 대상마다 에이전트별 최대 두 번
-    (1차: 첫 판 전체, 2차: 재작업 뒤 해소 확인). 세 번째 add는 거부. 그 뒤는 리더가 직접 확인한다
+    (1차: 첫 버전 전체, 2차: 재작업 뒤 해소 확인). 세 번째 add는 거부. 그 뒤는 리더가 직접 확인한다
   - --fixes에는 심각도 blocker·critical·major finding만 넣을 수 있다 (minor·trivial은 완료 전 고침이 아니다)
   - 문서 task의 done은 docs/ 경계 검사(design-docs/scripts/docs-lint.py)를 통과해야 한다
 """
