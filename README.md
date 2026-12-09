@@ -1,4 +1,4 @@
-# task-driven-harness
+# oz-harness
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-0.5.1-blue.svg)](CHANGELOG.md)
@@ -7,7 +7,7 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 
 이 저장소에는 애플리케이션이 없다. 담고 있는 것은 하네스 구성 자체다 — 에이전트 정의 **15종**, 스킬 **26종**, 문서 템플릿 **31종**, 원장 스크립트(`ledger.py`)와 경계 검사 스크립트(`docs-lint.py`), 설치 스크립트(`install.sh`), 대상 프로젝트용 규약(`CLAUDE.template.md`), 그리고 변경 이력(`CHANGELOG.md`). 전부 마크다운과 파이썬 표준 라이브러리로 되어 있다. 코드 task에는 ponytail·frontend-design 플러그인을, 라이브러리 문서 확인에는 context7 MCP 서버를 쓴다. 플러그인 설정은 `.claude/settings.json`에, MCP 서버는 `.mcp.json`에 있고 설치 스크립트가 대상 프로젝트에 합친다.
 
-- 원격: `https://github.com/ozplayground/task-driven-harness`, 기본 브랜치 `main`
+- 원격: `https://github.com/ozplayground/oz-harness`, 기본 브랜치 `main`
 - 문서 언어: 한국어
 
 ---

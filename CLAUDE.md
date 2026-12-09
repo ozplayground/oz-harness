@@ -1,4 +1,4 @@
-# task-driven-harness
+# oz-harness
 
 이 저장소는 하네스의 소스다. run 규칙(`orchestration`, `git-workflow`, 문서 표준 등)은 여기에 적용하지 않는다. 파일을 직접 고치고 커밋한다. CHANGELOG는 릴리스 버전이 바뀔 때만 적는다.
 

@@ -154,6 +154,6 @@ agent-sdk 개발 run(2026-09-24 ~ 09-27)의 운영 피드백 반영. 만드는 �
 - 무인 모드 스킬 `unattended`
 - 운영 규약 `CLAUDE.md`
 
-[0.2.0]: https://github.com/ozplayground/task-driven-harness/releases/tag/v0.2.0
-[0.1.1]: https://github.com/ozplayground/task-driven-harness/releases/tag/v0.1.1
-[0.1.0]: https://github.com/ozplayground/task-driven-harness/releases/tag/v0.1.0
+[0.2.0]: https://github.com/ozplayground/oz-harness/releases/tag/v0.2.0
+[0.1.1]: https://github.com/ozplayground/oz-harness/releases/tag/v0.1.1
+[0.1.0]: https://github.com/ozplayground/oz-harness/releases/tag/v0.1.0

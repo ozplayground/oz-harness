@@ -32,8 +32,13 @@ find "$DST/.claude/agents" "$DST/.claude/skills" -type d -name '__pycache__' -pr
 echo "  .claude/agents, .claude/skills 복사"
 
 # 2. CLAUDE.md — 없으면 템플릿 복사, 있으면 하네스 절만 덧붙이거나 갱신
-MARK_BEGIN="<!-- task-driven-harness begin -->"
-MARK_END="<!-- task-driven-harness end -->"
+MARK_BEGIN="<!-- oz-harness begin -->"
+MARK_END="<!-- oz-harness end -->"
+# 이름을 바꾸기 전(task-driven-harness)에 설치한 프로젝트의 표시. 있으면 새 표시로 바꿔 놓고 갱신한다
+if [ -f "$DST/CLAUDE.md" ] && grep -q "<!-- task-driven-harness begin -->" "$DST/CLAUDE.md"; then
+  sed -i.bak -e "s|<!-- task-driven-harness begin -->|$MARK_BEGIN|" -e "s|<!-- task-driven-harness end -->|$MARK_END|" "$DST/CLAUDE.md"
+  rm -f "$DST/CLAUDE.md.bak"
+fi
 if [ ! -f "$DST/CLAUDE.md" ]; then
   { echo "$MARK_BEGIN"; cat "$SRC/CLAUDE.template.md"; echo "$MARK_END"; } > "$DST/CLAUDE.md"
   echo "  CLAUDE.md 생성"
