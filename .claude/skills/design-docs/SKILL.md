@@ -70,6 +70,8 @@ description: 이 프로젝트의 모든 문서가 어디에, 무슨 이름으로
 | `docs/ops/monitoring.md` | 모니터링 | devops | `templates/monitoring.md` |
 | `docs/ops/runbook.md` | 런북 | devops | `templates/runbook.md` |
 | `docs/reference/<주제>.md` | 외부 독자용 레퍼런스·가이드 | spec-writer | `templates/reference.md` |
+| `README.md` (저장소 루트) | 저장소 소개 — 무엇인지, 빠른 시작, 문서 안내. `docs/` 밖이지만 이 표준을 따른다 | spec-writer | `templates/repo-readme.md` |
+| `docs/dev/guide.md` | 개발자 가이드 — 개발 환경 설정, Docker로 로컬 실행, 일상 개발 흐름, 테스트·디버깅. 처음 온 개발자의 입구이고 세부 규칙은 `setup.md`·`conventions.md`를 링크한다 | architect | `templates/dev-guide.md` |
 | `docs/dev/setup.md` | 로컬 실행 | architect | `templates/setup.md` |
 | `docs/dev/conventions.md` | 코드 규칙 | architect | `templates/conventions.md` |
 | `_tasks/<run>/tasks.json` | 원장 | 리더 (ledger.py) | 없음 |

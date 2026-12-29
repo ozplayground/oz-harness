@@ -60,11 +60,11 @@ git switch -c feature/<run>
 
 산출물 task마다 워크트리를 만들고 그 경로를 브리프의 작업 위치로 준다. 재작업 task는 대상 task의 워크트리를 그대로 쓰고, 그 사이 `feature/<run>`이 바뀌었으면 내려 준다. 리뷰·비평 task는 워크트리를 만들지 않는다.
 
-**워크트리를 만들면 의존성 설치까지가 한 절차다.** 새 워크트리는 빈 환경이다. 로컬 실행 문서(`docs/dev/setup.md`)의 설치 명령을 선택 의존성까지 포함해 돌린 뒤 브리프를 던진다. 기준선 테스트는 `feature/<run>`의 커밋마다 한 번이다. 그 커밋에서 머지 뒤 확인(아래 "task 완료")이 이미 돌았으면 다시 돌리지 않고, 같은 커밋에서 워크트리를 여럿 만들 때는 하나에서만 돌린다.
+**워크트리를 만들면 의존성 설치까지가 한 절차다.** 새 워크트리는 빈 환경이다. 로컬 실행 문서(`docs/dev/setup.md`)의 설치 명령을 선택 의존성까지 포함해 돌린 뒤 브리프를 던진다. 기준선 테스트는 리더가 돌리지 않는다. `feature/<run>`의 커밋마다 한 번, 그 워크트리를 받은 에이전트가 작업 전에 돌린다. 그 커밋에서 머지 뒤 확인(아래 "task 완료")이 이미 돌았거나 같은 커밋의 다른 워크트리에서 이미 봤으면 브리프에 그렇다고 적고 다시 돌리지 않게 한다.
 
 ```bash
 git worktree add -b task/<run>/<task> .worktrees/<task> feature/<run>
-(cd .worktrees/<task> && <설치 명령 — 예: uv sync --all-extras / npm ci / pip install -e ".[dev]">)   # 이 커밋의 기준선을 아직 안 봤으면 이어서 <테스트 명령>
+(cd .worktrees/<task> && <설치 명령 — 예: uv sync --all-extras / npm ci / pip install -e ".[dev]">)   # 기준선 테스트는 브리프를 받은 에이전트가 돌린다
 
 # 내려 주기 — 이미 있는 워크트리(재작업, 오래 도는 task)에 그 사이 바뀐 feature/<run>을 넣을 때만
 git -C .worktrees/<task> merge --no-ff feature/<run> -m "sync: <무엇을> 내려받음"
@@ -72,7 +72,7 @@ git -C .worktrees/<task> merge --no-ff feature/<run> -m "sync: <무엇을> 내�
 
 ### task 완료 — 검사와 머지
 
-리뷰어는 3-dot diff로 그 task의 기여만 본다. 리더는 보고서 확인(소유 경로, 증거 수준, 코드면 직접 돌린 테스트, 문서면 `docs-lint.py docs`)이 끝나면 머지한다. 판정 task(비평·리뷰)가 끝나기를 기다리지 않는다. 문서의 첫 버전이 `feature/<run>`에 있어야 뒤 task가 읽는다. 판정 뒤 재작업이 생기면 같은 task 브랜치에 이어 커밋하고 다시 머지한다.
+리뷰어는 3-dot diff로 그 task의 기여만 본다. 리더는 보고서 확인(소유 경로, 증거 수준, 코드면 보고서의 테스트 실행 결과, 문서면 `docs-lint.py docs`)이 끝나면 머지한다. 판정 task(비평·리뷰)가 끝나기를 기다리지 않는다. 문서의 첫 버전이 `feature/<run>`에 있어야 뒤 task가 읽는다. 판정 뒤 재작업이 생기면 같은 task 브랜치에 이어 커밋하고 다시 머지한다.
 
 ```bash
 git diff --name-only feature/<run>...task/<run>/<task>        # 소유 경로 밖 파일이 있으면 머지 전에 처리를 정한다(아래)
@@ -85,7 +85,7 @@ git merge --no-ff task/<run>/<task> -m "merge: <요약>"           # 주 작업 
 
 소유 경로 밖 파일이 있으면 되돌리지 않는다. 완료 기준에 필요했던 변경이면 원장에서 그 task의 소유 경로를 넓히고(`ledger.py edit --paths`) 머지한다. 아니면 finding으로 기록하고 머지한 뒤, 그 경로를 소유한 task의 재작업으로 잇는다.
 
-**머지 뒤 확인.** 머지한 `feature/<run>`에서 빌드·타입 검사와 바뀐 모듈의 테스트를 돌린다. task를 연달아 머지할 때는 묶어서 한 번 돌린다. 각 task에서는 통과했는데 여기서 깨지면 두 task가 만나는 곳의 결함이다. 나중에 머지한 task에 재작업을 만든다.
+**머지 뒤 확인.** 머지한 `feature/<run>`의 빌드·타입 검사와 바뀐 모듈의 테스트는 검증 task(verifier)에 맡긴다. 리더는 돌리지 않는다. task를 연달아 머지할 때는 묶어서 한 번 맡긴다. 각 task에서는 통과했는데 여기서 깨지면 두 task가 만나는 곳의 결함이다. 나중에 머지한 task에 재작업을 만든다.
 
 **워크트리는 쓸 일이 끝나면 바로 지운다.** 머지한 task에 붙을 판정과 재작업이 없으면(리뷰가 없는 코드 task, 2차 판정이 끝난 문서 task) `git worktree remove .worktrees/<task>`. 브랜치는 run 끝의 정리까지 둔다. 판정을 기다리는 워크트리는 빌드 산출물과 의존성 폴더(`target/`, `node_modules/`, `.venv/`처럼 다시 만들 수 있는 것)를 지워 둔다.
 
@@ -102,7 +102,7 @@ git switch develop && git pull --ff-only origin develop
 #   원격이 없으면: git switch develop && git merge --no-ff feature/<run> -m "merge: <run>"
 ```
 
-`gh pr create`는 `--title`과 `--body`를 둘 다 준다(대화형이 아니면 하나만으로는 실패한다). `gh pr merge`와 `gh pr checks`는 대상 브랜치를 인자로 준다. 인자가 없으면 지금 체크아웃된 브랜치의 PR을 찾는다. PR 본문은 run 보고서의 요구 대비 결과, 자동 결정, 문제가 있는 것, 미검증을 옮긴다. 저장소에 CI 워크플로가 없으면 PR 체크가 없으므로 리더가 run 브랜치에서 돌린 전체 테스트·린트 결과를 근거로 머지한다. 머지 커밋 해시와 PR 주소를 run 보고서 변경 이력에 덧붙인다.
+`gh pr create`는 `--title`과 `--body`를 둘 다 준다(대화형이 아니면 하나만으로는 실패한다). `gh pr merge`와 `gh pr checks`는 대상 브랜치를 인자로 준다. 인자가 없으면 지금 체크아웃된 브랜치의 PR을 찾는다. PR 본문은 run 보고서의 요구 대비 결과, 자동 결정, 문제가 있는 것, 미검증을 옮긴다. 저장소에 CI 워크플로가 없으면 PR 체크가 없으므로 검증 task가 run 브랜치에서 돌린 전체 테스트·린트 결과를 근거로 머지한다. 머지 커밋 해시와 PR 주소를 run 보고서 변경 이력에 덧붙인다.
 
 ### 정리
 

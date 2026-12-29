@@ -1,11 +1,11 @@
 # oz-harness
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.1-blue.svg)](CHANGELOG.md)
 
 Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자의 요청을 분석·계획하고, task로 나눠 서브에이전트에 분배하고, 산출물로 완료를 판정하는 하네스**다.
 
-이 저장소에는 애플리케이션이 없다. 담고 있는 것은 하네스 구성 자체다 — 에이전트 정의 **16종**, 스킬 **27종**, 문서 템플릿 **31종**, 원장 스크립트(`ledger.py`)와 경계 검사 스크립트(`docs-lint.py`), 실행 기록 감사 스크립트(`harness-audit.py`), 설치 스크립트(`install.sh`), 대상 프로젝트용 규약(`CLAUDE.template.md`), 그리고 변경 이력(`CHANGELOG.md`). 전부 마크다운과 파이썬 표준 라이브러리로 되어 있다. 코드 task에는 ponytail·frontend-design 플러그인을, 라이브러리 문서 확인에는 context7 MCP 서버를 쓴다. 플러그인 설정은 `.claude/settings.json`에, MCP 서버는 `.mcp.json`에 있고 설치 스크립트가 대상 프로젝트에 합친다.
+이 저장소에는 애플리케이션이 없다. 담고 있는 것은 하네스 구성 자체다 — 에이전트 정의 **16종**, 스킬 **27종**, 문서 템플릿 **33종**, 원장 스크립트(`ledger.py`)와 경계 검사 스크립트(`docs-lint.py`), 실행 기록 감사 스크립트(`harness-audit.py`), 설치 스크립트(`install.sh`), 대상 프로젝트용 규약(`CLAUDE.template.md`), 그리고 변경 이력(`CHANGELOG.md`). 전부 마크다운과 파이썬 표준 라이브러리로 되어 있다. 코드 task에는 ponytail·frontend-design 플러그인을, 라이브러리 문서 확인에는 context7 MCP 서버를 쓴다. 플러그인 설정은 `.claude/settings.json`에, MCP 서버는 `.mcp.json`에 있고 설치 스크립트가 대상 프로젝트에 합친다.
 
 - 원격: `https://github.com/ozplayground/oz-harness`, 기본 브랜치 `main`
 - 문서 언어: 한국어
@@ -36,7 +36,7 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 
 ### 완료는 증거로만 인정된다
 
-만드는 에이전트는 완료 기준마다 증거 수준을 붙인다 — **실행 검증 / 산출물 대조 / 코드 확인 / 미검증**. 이 중 앞의 둘만 완료로 친다 (`completion-evidence`). 리더는 보고문을 믿지 않고 직접 확인한다. 코드면 워크트리에서 테스트·타입 검사·린트를 직접 돌리고, 문서면 `docs-lint.py`가 `set done`에서 자동으로 돈다. 판정 에이전트(`critic`, `doc-reviewer`, `code-reviewer`, `security` 검토)는 별도 인스턴스이고 `confirmed` / `needs-fix` / `inconclusive` 하나를 내며, 대상마다 두 번까지 붙는다. 1차는 전체, 2차는 해소 확인 (`verify-loop`).
+만드는 에이전트는 완료 기준마다 증거 수준을 붙인다 — **실행 검증 / 산출물 대조 / 코드 확인 / 미검증**. 이 중 앞의 둘만 완료로 친다 (`completion-evidence`). 리더는 보고문을 믿지 않고 직접 확인한다. 코드면 에이전트 보고서에 테스트·타입 검사·린트를 실제로 돌린 명령과 결과가 있는지 보고(리더는 빌드·테스트를 돌리지 않는다), 문서면 `docs-lint.py`가 `set done`에서 자동으로 돈다. 판정 에이전트(`critic`, `doc-reviewer`, `code-reviewer`, `security` 검토)는 별도 인스턴스이고 `confirmed` / `needs-fix` / `inconclusive` 하나를 내며, 대상마다 두 번까지 붙는다. 1차는 전체, 2차는 해소 확인 (`verify-loop`).
 
 ### 구현자는 설계하지 않는다
 
@@ -53,10 +53,10 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 `.claude/skills/orchestration/SKILL.md`의 흐름을 요약한 것이다.
 
 1. **분석** — 받은 것(given)과 요구(wanted)를 분리하고, 받은 문서를 적재해 **결손을 채우지 않고 목록으로** 올린다. 결손은 결정 / 계약 / 중간 산출물 셋으로 갈린다 (`references/intake.md`).
-2. **계획** — 직접 모드(task 하나, 새 결정 없음, 파일 서너 개 이하)면 원장 없이 에이전트 하나를 던지고 리더가 직접 확인(코드면 테스트, 문서면 `docs-lint.py`)해 끝낸다. 판정 에이전트는 붙이지 않는다. 보안·규제 대상이면 `security` 요건 task를 맨 앞에 둔다. 되돌리기 어려운 구조 결정이 걸려 있으면 먼저 `architect`를 부르고, 조사를 거쳐 결정 초안과 후속 필수 설계 목록을 받는다. 그 다음 리더가 요구·결손·후속 설계를 `references/split.md`의 규칙(산출물 하나에 task 하나, 소유 경로 겹침 금지, 공유 자원은 선행 task, 의존은 입력 의존과 파일 충돌뿐)으로 task로 나눠 원장에 등록한다.
+2. **계획** — 직접 모드(task 하나, 새 결정 없음, 파일 서너 개 이하)면 원장 없이 에이전트 하나를 던지고 리더가 확인(코드면 보고서의 테스트 실행 결과, 문서면 `docs-lint.py`)해 끝낸다. 판정 에이전트는 붙이지 않는다. 보안·규제 대상이면 `security` 요건 task를 맨 앞에 둔다. 되돌리기 어려운 구조 결정이 걸려 있으면 먼저 `architect`를 부르고, 조사를 거쳐 결정 초안과 후속 필수 설계 목록을 받는다. 그 다음 리더가 요구·결손·후속 설계를 `references/split.md`의 규칙(산출물 하나에 task 하나, 소유 경로 겹침 금지, 공유 자원은 선행 task, 의존은 입력 의존과 파일 충돌뿐)으로 task로 나눠 원장에 등록한다.
 3. **비판과 승인** — 구현 task가 등록되면 투입 전에 `critic`을 한 번 던진다. 두 번째는 없다. 그 다음 task 표와 결정 선택지를 사용자에게 올려 승인을 받는다. 사용자에게 묻는 요구는 원문에서 온 것뿐이고, PRD가 풀어 쓰며 덧붙인 `(보강)` 조건은 리더가 정리한다.
 4. **분배** — 의존이 풀린 task를 동시에 5개까지 던진다. 구현 task는 구조 결정이 확정되고 입력 문서의 첫 버전이 run 브랜치에 있으면 던진다. 판정 완료를 기다리지 않는다. 워크트리를 만들면 의존성 설치까지가 한 절차다. 에이전트 종류마다 첫 호출이 끝나면 기록에서 정의의 스킬이 실제로 로드됐는지 확인한다.
-5. **판정과 잇기** — 보고가 오면 리더가 형식·소유 경로·증거 수준을 직접 확인하고, 코드면 테스트를 직접 돌리고, 문서면 `set done`이 `docs-lint.py`를 돌린다. done이 되면 run 브랜치에 머지하고, 문서면 `critic` 비평 task와 `doc-reviewer` 리뷰 task를 한 번씩 만들어 던진다. 코드에는 기본으로 판정을 붙이지 않는다. 사용자가 요구했으면 `code-reviewer`, 보안 경계 코드면 `security` 검토를 한 번.
+5. **판정과 잇기** — 보고가 오면 리더가 형식·소유 경로·증거 수준을 직접 확인하고, 코드면 보고서에 테스트를 실제로 돌린 명령과 결과가 있는지 보고(리더는 빌드·테스트를 돌리지 않는다), 문서면 `set done`이 `docs-lint.py`를 돌린다. done이 되면 run 브랜치에 머지하고, 문서면 `critic` 비평 task와 `doc-reviewer` 리뷰 task를 한 번씩 만들어 던진다. 코드에는 기본으로 판정을 붙이지 않는다. 사용자가 요구했으면 `code-reviewer`, 보안 경계 코드면 `security` 검토를 한 번.
 6. **재작업과 2차** — 1차 판정이 전부 끝나면 blocker·critical·major를 모아 원래 에이전트의 재작업 task 하나를 만든다. 심각도는 찾은 에이전트가 `verify-loop`의 다섯 단계(Blocker, Critical, Major, Minor, Trivial)로 붙인다. minor는 run 보고서 "알려진 문제"로, trivial(형식 지적)은 문서 정합으로 넘긴다. 결함을 고친 뒤 다시 돌릴 테스트 범위는 리더가 정하지 않고 `impact-analyst`의 범위 파일로 정한다. 재작업 뒤 1차 판정 인스턴스를 재개해 2차로 해소 여부만 확인한다. 2차 뒤에 남은 지적은 3차 판정 없이 리더가 같은 에이전트에게 되돌려 보내고 산출물을 직접 대조해 닫는다. 고치지 않고 닫는 것은 반박이 맞다고 확인된 지적만이다. 원장이 세 번째 판정의 등록을 거부한다.
 7. **종료** — 구현이 끝나면 문서 정합 task 하나로 구현 보고서의 "명세에 없어 내가 정한 것"과 trivial을 문서에 한 번에 옮기고, 그 결과에 비평·리뷰를 한 번씩 붙여 문서끼리, 문서와 코드·계약이 맞는지 본다. run 보고서를 쓰고, `git-workflow`대로 run 브랜치를 푸시하고 develop으로 PR·머지한다. 배포와 외부 전송은 하지 않는다.
 
@@ -157,7 +157,7 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 | `task-execution` | task 하나를 맡았을 때의 공통 규칙. 시킨 것만, 워크트리와 소유 경로 안에서만, 결정 레벨, 진행 중 보고서 갱신, 재개, 발견한 버그, 조사 위임, 재작업 호출, 보고 형식, 멈춰야 하는 신호 |
 | `plan-and-check` | 계획을 먼저 쓰고, 계획에 대고 검사한다. 판정하는 쪽도 쓴다 |
 | `completion-evidence` | 완료는 증거와 함께 적는다. 기준마다 증거 수준, 보고서 절 이름과 순서 |
-| `design-docs` | 문서 표준 — 모든 문서의 위치·이름·템플릿(31종)·결정 레벨·승격 규칙, `docs/`와 `_tasks/`의 경계(docs는 결정된 것만, 작업 흔적·task ID 금지), 제목·ID·링크 규칙이 여기 한 곳에 있다 |
+| `design-docs` | 문서 표준 — 모든 문서의 위치·이름·템플릿(33종)·결정 레벨·승격 규칙, `docs/`와 `_tasks/`의 경계(docs는 결정된 것만, 작업 흔적·task ID 금지), 제목·ID·링크 규칙이 여기 한 곳에 있다 |
 | `humanizer` | 그 분야 전문가가 쓴 글처럼. 현업 개발자가 실제로 쓰는 용어(지어낸 번역어 금지, 쓰지 않는 말 표), 문장 규칙, AI 문체의 표시(과장, 준비 운동, 반복 요약, 장식용 굵은 글씨, 이모지, 빈 칸 채우기, 자기 지칭, 작업 경위), 구조, 문서 종류별 차이, 사용자에게 보고할 때, 쓴 뒤 점검. `docs/` 문서뿐 아니라 코드 주석·화면 문구·사용자 보고에도 쓴다. 문서를 쓰는 에이전트, 구현 에이전트, doc-reviewer·code-reviewer·critic이 로드한다 |
 
 ### 방법론 — 에이전트마다 하나
@@ -342,7 +342,7 @@ harness-manifest.py status             # 이 프로젝트에서 고치거나 더
         │   ├── references/    # dispatch, intake, ledger-format, split
         │   └── scripts/ledger.py, agent-check.py
         ├── task-execution/SKILL.md
-        ├── design-docs/SKILL.md, templates/*.md (31종)
+        ├── design-docs/SKILL.md, templates/*.md (33종)
         │   └── scripts/docs-lint.py
         ├── harness-improvement/SKILL.md, templates/proposal.md, changes.md
         │   └── scripts/harness-audit.py, harness-manifest.py
