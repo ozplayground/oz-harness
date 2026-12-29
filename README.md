@@ -1,7 +1,7 @@
 # oz-harness
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.1-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.2-blue.svg)](CHANGELOG.md)
 
 Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자의 요청을 분석·계획하고, task로 나눠 서브에이전트에 분배하고, 산출물로 완료를 판정하는 하네스**다.
 
@@ -194,6 +194,8 @@ Claude Code에서 **리더(메인 세션)가 `orchestration` 스킬로 사용자
 |---|---|---|
 | `ponytail:ponytail` | backend-developer, frontend-developer, devops | 가장 단순한 구현, 불필요한 추상화·의존성 금지 |
 | `frontend-design:frontend-design` | ux-designer(디자인 시스템), frontend-developer(새 화면) | 팔레트·타이포·레이아웃을 의도를 갖고 정한다 |
+
+playwright 플러그인은 스킬이 아니라 브라우저 도구(`mcp__plugin_playwright_playwright`)를 준다. `frontend-developer`와 `ux-designer`가 화면을 띄워 확인할 때 쓴다.
 
 ---
 
